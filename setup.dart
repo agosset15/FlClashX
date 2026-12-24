@@ -188,6 +188,11 @@ String? macosChannelConfig(String env) => env == 'pre'
           'APP_DISPLAY_NAME = $_displayName Pre\n'
     : null;
 
+/// What `macos/Runner/Configs/Arch.xcconfig` holds for [arch]: the one slice
+/// the DMG ships, which the host need not run.
+String macosArchConfig(String arch) =>
+    'ARCHS = ${arch == 'amd64' ? 'x86_64' : 'arm64'}\n';
+
 /// The `.app` name a DMG of [env] installs, kept apart from the stable one in
 /// `/Applications`.
 String macosBundleName(String env) =>
@@ -492,7 +497,11 @@ Future<void> _packageMacos(_Build build, {required String env}) async {
     p.join(build.rootDir, 'macos', 'Runner', 'Configs', 'Channel.xcconfig'),
   );
   final channelConfig = macosChannelConfig(env);
+  final archConfig = File(
+    p.join(build.rootDir, 'macos', 'Runner', 'Configs', 'Arch.xcconfig'),
+  );
   try {
+    archConfig.writeAsStringSync(macosArchConfig(build.arch));
     if (channelConfig == null) {
       if (channel.existsSync()) channel.deleteSync();
     } else {
@@ -506,6 +515,7 @@ Future<void> _packageMacos(_Build build, {required String env}) async {
     ]);
   } finally {
     if (channel.existsSync()) channel.deleteSync();
+    if (archConfig.existsSync()) archConfig.deleteSync();
   }
   final products = p.join(build.rootDir, 'build/macos/Build/Products/Release');
   final built = p.join(products, macosBundleName('stable'));
@@ -926,6 +936,17 @@ String debControlOf(
   ].join('\n');
 }
 
+/// Packages up to 0.4 were built without `--root-owner-group`, so their
+/// directories belong to the CI user. dpkg keeps the owner of a directory that
+/// already exists on upgrade, and the Helper refuses a non-root `/opt` tree.
+String debPostinstOf(DesktopIdentity identity) => [
+  '#!/bin/sh',
+  'set -e',
+  'case "\${1:-}" in configure) ;; *) exit 0 ;; esac',
+  'chown -R root:root /opt/${identity.installDir}',
+  '',
+].join('\n');
+
 Future<void> _packageDeb(
   _Build build,
   String bundle,
@@ -940,6 +961,7 @@ Future<void> _packageDeb(
   control.writeAsStringSync(
     debControlOf(config, identity, version: build.version, arch: build.arch),
   );
+  _writeExecutable(p.join(root, 'DEBIAN', 'postinst'), debPostinstOf(identity));
   final postrm = channelScripts(
     _scripts(config, 'postuninstall_scripts'),
     identity,

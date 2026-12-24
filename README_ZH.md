@@ -28,7 +28,7 @@
 
 ## 功能
 
-基于 FlClash v0.9.2 和 mihomo v1.19.34 内核，原版的全部功能在这里都能用：从链接或文件导入配置、内置编辑器、覆写脚本、自定义规则、代理和策略组、连接/请求/DNS 查询/日志的实时查看、通过 WebDAV 或文件备份、快捷设置磁贴和 Android TV 支持、桌面端的托盘菜单和全局快捷键。在此之上，本分支还增加了：
+基于 FlClash v0.9.2 和 mihomo v1.19.35 内核，原版的全部功能在这里都能用：从链接或文件导入配置、内置编辑器、覆写脚本、自定义规则、代理和策略组、连接/请求/DNS 查询/日志的实时查看、通过 WebDAV 或文件备份、快捷设置磁贴和 Android TV 支持、桌面端的托盘菜单和全局快捷键。在此之上，本分支还增加了：
 
 ### 面向服务商
 
@@ -128,7 +128,7 @@ sudo dnf install libayatana-appindicator-gtk3     # Fedora
 
 ## 从源码构建
 
-需要 [Flutter](https://docs.flutter.dev/get-started/install) 3.47（发布版本使用 3.47.6）、[Go](https://go.dev/dl/) 1.27，以及通过 rustup 安装的 [Rust](https://rustup.rs/)。除 Android 外，每个平台都要在各自的系统上构建；Android 可以在任何系统上构建。
+需要 [Flutter](https://docs.flutter.dev/get-started/install) 3.50、[Go](https://go.dev/dl/) 1.27，以及通过 rustup 安装的 [Rust](https://rustup.rs/)。除 Android 外，每个平台都要在各自的系统上构建；Android 可以在任何系统上构建。
 
 ```bash
 git clone https://github.com/agosset15/FlClashX.git
