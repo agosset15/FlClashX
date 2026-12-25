@@ -1,5 +1,15 @@
 # Changelog
 
+## v0.5.14 (2026-12-25)
+
+**Features**
+
+- **KAGO VPN** Installers include the account features from the v0.5.13 source release. Sign in to sync subscriptions, manage devices and contact support from each plan. (94d70a7)
+
+**Bug Fixes**
+
+- **chat** Dragging the support conversation at the top of its message history now moves the surrounding sheet. (47fae08)
+
 ## v0.5.13 (2026-12-25)
 
 **Features**
