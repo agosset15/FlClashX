@@ -1003,6 +1003,20 @@ class MessageLookup extends MessageLookupByLibrary {
       "KAGO に接続できません。通信状況を確認して再試行してください。",
     ),
     "kagoUntil": m48,
+    "kagoVpnBusy": MessageLookupByLibrary.simpleMessage("先に現在の VPN を切断してください。"),
+    "kagoVpnConnect": MessageLookupByLibrary.simpleMessage("無料で接続"),
+    "kagoVpnConnected": MessageLookupByLibrary.simpleMessage(
+      "Telegram 用 VPN に接続しました",
+    ),
+    "kagoVpnDisconnect": MessageLookupByLibrary.simpleMessage("VPN を切断"),
+    "kagoVpnFailed": MessageLookupByLibrary.simpleMessage(
+      "Telegram 用 VPN に接続できませんでした。",
+    ),
+    "kagoVpnHelp": MessageLookupByLibrary.simpleMessage("Telegram を開けませんか？"),
+    "kagoVpnHint": MessageLookupByLibrary.simpleMessage(
+      "Telegram 用の無料 VPN に接続して、KAGO アカウントにログインできます。",
+    ),
+    "kagoVpnReady": MessageLookupByLibrary.simpleMessage("Telegram でログインできます。"),
     "kagoWait": MessageLookupByLibrary.simpleMessage("1 分待ってから再試行してください。"),
     "keepAliveIdle": MessageLookupByLibrary.simpleMessage("TCP キープアライブ待機時間"),
     "keepAliveIntervalDesc": MessageLookupByLibrary.simpleMessage(

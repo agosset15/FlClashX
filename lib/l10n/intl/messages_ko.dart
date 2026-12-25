@@ -988,6 +988,22 @@ class MessageLookup extends MessageLookupByLibrary {
       "KAGO에 연결할 수 없습니다. 연결을 확인한 후 다시 시도하세요.",
     ),
     "kagoUntil": m48,
+    "kagoVpnBusy": MessageLookupByLibrary.simpleMessage("먼저 현재 VPN 연결을 해제하세요."),
+    "kagoVpnConnect": MessageLookupByLibrary.simpleMessage("무료로 연결"),
+    "kagoVpnConnected": MessageLookupByLibrary.simpleMessage(
+      "Telegram 전용 VPN 연결됨",
+    ),
+    "kagoVpnDisconnect": MessageLookupByLibrary.simpleMessage("VPN 연결 해제"),
+    "kagoVpnFailed": MessageLookupByLibrary.simpleMessage(
+      "Telegram 전용 VPN에 연결할 수 없습니다.",
+    ),
+    "kagoVpnHelp": MessageLookupByLibrary.simpleMessage("Telegram이 열리지 않나요?"),
+    "kagoVpnHint": MessageLookupByLibrary.simpleMessage(
+      "Telegram 전용 무료 VPN에 연결하여 KAGO 계정에 로그인하세요.",
+    ),
+    "kagoVpnReady": MessageLookupByLibrary.simpleMessage(
+      "이제 Telegram으로 로그인할 수 있습니다.",
+    ),
     "kagoWait": MessageLookupByLibrary.simpleMessage("요청이 많습니다. 잠시 기다려 주세요."),
     "keepAliveIdle": MessageLookupByLibrary.simpleMessage("TCP 킵얼라이브 유휴 시간"),
     "keepAliveIntervalDesc": MessageLookupByLibrary.simpleMessage(

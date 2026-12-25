@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/enum/enum.dart';
+import 'package:fl_clash/features/kago/guest_vpn.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/app.dart';
 import 'package:fl_clash/providers/config.dart';
@@ -47,7 +48,7 @@ class FlClashHttpOverrides extends HttpOverrides {
     if (!isStart || suspend) return 'DIRECT';
     // A safe mode Core runs without its listeners, so the port is closed.
     if (read(safeModeProvider)) return 'DIRECT';
-    if (read(androidSecureProvider)) return 'DIRECT';
+    if (read(androidSecureProvider) || read(guestModeProvider)) return 'DIRECT';
     final localPort = read(
       patchClashConfigProvider.select(
         (state) => state.mixedPort != 0 ? state.mixedPort : state.port,

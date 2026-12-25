@@ -281,21 +281,26 @@ func applyConfig(params *SetupParams) error {
 		cfg = fallback
 	}
 
+	guestFallback = nil
+	installConfig(cfg, params.SelectedMap, carriedPicks())
+	return err
+}
+
+// Called with configMu held. A guest run never inherits profile selections.
+func installConfig(cfg *config.Config, selected map[string]string, carried map[string]heldPick) {
 	// Pinned before mihomo installs the groups, so no read sees one without
 	// its pick, and again after, as ForceSet also drops what URLTest cached
 	// while its providers were still empty.
-	patchSelectGroup(cfg.Proxies, params.SelectedMap)
-	carried := carriedPicks()
+	patchSelectGroup(cfg.Proxies, selected)
 	currentConfig = cfg
 	hub.ApplyConfig(mihomoConfig(cfg))
 	afterApply(cfg)
-	patchSelectGroup(cfg.Proxies, params.SelectedMap)
-	holdPicks(cfg.Proxies, carried, params.SelectedMap)
+	patchSelectGroup(cfg.Proxies, selected)
+	holdPicks(cfg.Proxies, carried, selected)
 	bumpRouteEpoch()
 	updateListeners(cfg)
 	reconcileGeoUpdater()
 	scheduleLoadMemoryRelease()
-	return err
 }
 
 // mihomo loads the providers inside its apply and installs fresh
@@ -317,6 +322,9 @@ func afterApply(cfg *config.Config) {
 func updateConfig(params *UpdateParams) error {
 	configMu.Lock()
 	defer configMu.Unlock()
+	if guestFallback != nil {
+		return nil
+	}
 	if currentConfig == nil {
 		return errConfigNotApplied
 	}

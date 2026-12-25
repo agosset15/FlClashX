@@ -1,7 +1,13 @@
+import 'dart:async';
+
 import 'package:dio/dio.dart';
 import 'package:fl_clash/common/device_identity.dart';
+import 'package:fl_clash/common/http.dart';
+import 'package:fl_clash/core/controller.dart';
+import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/features/kago/account.dart';
 import 'package:fl_clash/features/kago/cabinet.dart';
+import 'package:fl_clash/features/kago/guest_vpn.dart';
 import 'package:fl_clash/l10n/l10n.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/providers.dart';
@@ -10,6 +16,8 @@ import 'package:fl_clash/views/kago/account_view.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:mocktail/mocktail.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 
 import 'helpers/setup_actions.dart';
 import 'helpers/test_app.dart';
@@ -50,11 +58,59 @@ class _Api extends CabinetApi {
   }
 }
 
+class _Core extends Mock implements CoreController {}
+
+class _Guest extends GuestVpnController {
+  int downloads = 0;
+  Completer<String>? pending;
+
+  @override
+  Future<String> download() async {
+    downloads++;
+    return pending?.future ?? Future.value('guest fixture');
+  }
+}
+
+class _Common extends CommonAction {
+  @override
+  Future<void> updateTraffic() async {}
+}
+
 class _Setup extends ApplyRecordingSetupAction {
   int? started;
+  final calls = <String>[];
+  bool failTun = false;
+
+  @override
+  Future<AuthorizeCode> authorizeCore() async => AuthorizeCode.none;
+
+  @override
+  Future<bool> confirmTunFailed() async => failTun;
+
+  @override
+  void resetCoreTraffic() {}
+
+  @override
+  Future<bool> setCoreRunning(bool running) async {
+    calls.add(running ? 'start' : 'stop');
+    return true;
+  }
+
+  @override
+  Future<bool> applyProfile({
+    bool silence = false,
+    bool force = false,
+    Future<void> Function()? preloadInvoke,
+  }) async {
+    calls.add('restore');
+    return true;
+  }
 
   @override
   Future<bool> setRunning(bool running, {bool initialize = false}) async {
+    if (ref.read(guestModeProvider)) {
+      return super.setRunning(running, initialize: initialize);
+    }
     if (running && initialize) started = ref.read(currentProfileIdProvider);
     return true;
   }
@@ -94,6 +150,11 @@ void main() {
   late int verifyStatus;
   late bool confirmed;
   late String botUrl;
+  late _Guest guest;
+  late _Setup setup;
+  late _Core core;
+  late bool acceptGuest;
+  late List<String> callsAtAccountFetch;
 
   void start() {
     final dio = Dio();
@@ -102,6 +163,7 @@ void main() {
         onRequest: (options, handler) {
           requests.add(options);
           final path = options.uri.path;
+          if (path == '/api/users/me') callsAtAccountFetch = [...setup.calls];
           final headers = Headers();
           final session = {'access_token': 'access'};
           if (path.endsWith('/verify') ||
@@ -168,16 +230,37 @@ void main() {
     );
     api = _Api(dio, store);
     profiles = _Profiles();
+    guest = _Guest();
+    setup = _Setup();
+    core = _Core();
+    acceptGuest = true;
+    globalState.packageInfo = PackageInfo(
+      appName: 'KAGO',
+      packageName: 'test',
+      version: '1',
+      buildNumber: '1',
+    );
+    when(
+      () => core.setupGuestConfig('guest fixture', globalState.ua),
+    ).thenAnswer((_) async {
+      setup.calls.add('validate');
+      return acceptGuest;
+    });
     container = ProviderContainer(
       overrides: [
         cabinetProvider.overrideWithValue(api),
         profilesProvider.overrideWith(TestProfiles.new),
         profilesActionProvider.overrideWith(() => profiles),
-        setupActionProvider.overrideWith(_Setup.new),
+        setupActionProvider.overrideWith(() => setup),
+        coreHandlerProvider.overrideWithValue(core),
+        commonActionProvider.overrideWith(_Common.new),
+        guestVpnProvider.overrideWith(() => guest),
       ],
     );
     globalState.container = container;
     container.read(profilesActionProvider.notifier);
+    container.read(guestVpnProvider.notifier);
+    container.read(coreStatusProvider.notifier).value = CoreStatus.connected;
     controller = container.read(kagoProvider.notifier);
     container.listen(currentProfileIdProvider, (_, _) {});
   }
@@ -207,6 +290,180 @@ void main() {
 
   Future<void> login() =>
       controller.verify('alice@example.org', '012345', 'en');
+
+  test(
+    'guest is opt-in and email success stops it before account sync',
+    () async {
+      final manual = Profile.normal(url: _other);
+      profiles.putProfile(manual);
+      container.listen(patchClashConfigProvider, (_, _) {});
+      final settings = container
+          .read(patchClashConfigProvider)
+          .copyWith(mode: Mode.global, tun: const Tun(enable: false));
+      container.read(patchClashConfigProvider.notifier).update((_) => settings);
+      await controller.restore();
+      expect(guest.downloads, 0);
+      await Future.wait([guest.connect(), guest.connect()]);
+      expect(guest.downloads, 1);
+      expect(container.read(guestVpnProvider), GuestVpnState.connected);
+      expect(container.read(isStartProvider), isTrue);
+      container.read(appVisibleProvider.notifier).value = false;
+      await container.pump();
+      expect(container.read(guestVpnProvider), GuestVpnState.connected);
+      container.read(appVisibleProvider.notifier).value = true;
+      expect(container.read(profilesProvider), [manual]);
+      expect(container.read(currentProfileIdProvider), manual.id);
+      expect(container.read(proxyStateProvider).systemProxy, isFalse);
+      expect(
+        FlClashHttpOverrides.findProxyFor(container, Uri.parse(cabinetUrl)),
+        'DIRECT',
+      );
+      await setup.updateConfig();
+      verify(
+        () => core.setupGuestConfig('guest fixture', globalState.ua),
+      ).called(1);
+      verifyNoMoreInteractions(core);
+      verifyStatus = 400;
+      await login();
+      expect(container.read(guestVpnProvider), GuestVpnState.connected);
+      verifyStatus = 200;
+      await login();
+      expect(callsAtAccountFetch, ['validate', 'start', 'stop', 'restore']);
+      expect(container.read(patchClashConfigProvider), settings);
+      expect(container.read(guestVpnProvider), GuestVpnState.idle);
+      expect(container.read(isStartProvider), isFalse);
+      expect(container.read(currentProfileIdProvider), manual.id);
+      expect(profiles.downloads, [_link]);
+      await guest.connect();
+      expect(guest.downloads, 1);
+      await controller.signOut();
+      expect(container.read(profilesProvider), [manual]);
+      await guest.connect();
+      expect(guest.downloads, 2);
+      await setup.setRunning(false);
+      expect(container.read(guestVpnProvider), GuestVpnState.idle);
+    },
+  );
+
+  test(
+    'a cancelled or pending Telegram challenge keeps guest access',
+    () async {
+      await guest.connect();
+      final challenge = await api.telegram();
+      await controller.check(challenge, 'ru', () => true);
+      confirmed = true;
+      await controller.check(challenge, 'ru', () => false);
+      expect(container.read(guestVpnProvider), GuestVpnState.connected);
+      expect(setup.calls, ['validate', 'start']);
+      await controller.check(challenge, 'ru', () => true);
+      expect(callsAtAccountFetch, ['validate', 'start', 'stop', 'restore']);
+      expect(profiles.downloads, [_link]);
+    },
+  );
+
+  test('late guest download cannot connect after email login', () async {
+    guest.pending = Completer<String>();
+    final connecting = guest.connect();
+    await login();
+    guest.pending!.complete('guest fixture');
+    await connecting;
+    expect(setup.calls, isEmpty);
+    expect(container.read(guestVpnProvider), GuestVpnState.idle);
+    expect(profiles.downloads, [_link]);
+  });
+
+  test('sign-in during validation cannot open the guest listeners', () async {
+    final validating = Completer<void>();
+    final accepted = Completer<bool>();
+    when(
+      () => core.setupGuestConfig('guest fixture', globalState.ua),
+    ).thenAnswer((_) {
+      validating.complete();
+      return accepted.future;
+    });
+    final connecting = guest.connect();
+    await validating.future;
+    final stopping = Completer<void>();
+    container.listen(guestVpnProvider, (_, next) {
+      if (next == GuestVpnState.stopping) stopping.complete();
+    });
+    final signingIn = login();
+    await stopping.future;
+    accepted.complete(true);
+    await Future.wait([connecting, signingIn]);
+    expect(callsAtAccountFetch, ['stop', 'restore']);
+    expect(container.read(isStartProvider), isFalse);
+    expect(profiles.downloads, [_link]);
+  });
+
+  test(
+    'an existing run is left alone and TUN failures release the guest',
+    () async {
+      container.read(runTimeProvider.notifier).value = 5000;
+      await guest.connect();
+      expect(container.read(guestVpnProvider), GuestVpnState.occupied);
+      expect(guest.downloads, 0);
+      expect(setup.calls, isEmpty);
+      container.read(runTimeProvider.notifier).value = null;
+      setup.failTun = true;
+      await guest.connect();
+      expect(container.read(guestVpnProvider), GuestVpnState.failed);
+      expect(container.read(isStartProvider), isFalse);
+      expect(setup.calls, ['validate', 'start', 'stop', 'restore']);
+    },
+  );
+
+  testWidgets('Russian guest prompt retries, connects and disconnects', (
+    tester,
+  ) async {
+    // Construct the setup schedulers in the widget test's clock.
+    container.dispose();
+    start();
+    tester.view.physicalSize = const Size(360, 740);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    container.read(viewSizeProvider.notifier).value = const Size(360, 740);
+    container.read(initProvider.notifier).value = true;
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: TestApp(
+          locale: const Locale('ru'),
+          theme: ThemeData(splashFactory: NoSplash.splashFactory),
+          child: const KagoHome(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(guest.downloads, 0);
+    expect(find.text('Не открывается Telegram?'), findsOneWidget);
+    expect(find.text('Войти через Telegram'), findsOneWidget);
+    Future<void> tap(String text) async {
+      await Scrollable.ensureVisible(
+        tester.element(find.text(text)),
+        alignment: 0.5,
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(text));
+      await tester.pumpAndSettle();
+    }
+
+    acceptGuest = false;
+    await tap('Подключить бесплатно');
+    expect(setup.calls, isNot(contains('start')));
+    expect(
+      find.text('Не удалось подключить VPN для Telegram.'),
+      findsOneWidget,
+    );
+    acceptGuest = true;
+    await tap(AppLocalizations.current.retry);
+    expect(find.textContaining('VPN для Telegram подключён'), findsOneWidget);
+    expect(find.text('Войти через Telegram'), findsOneWidget);
+    expect(find.text('Получить код на почту'), findsOneWidget);
+    expect(find.text('Подключить бесплатно'), findsNothing);
+    await tap('Отключить VPN');
+    expect(find.text('Подключить бесплатно'), findsOneWidget);
+  });
 
   test(
     'renewal and support use the selected ID without subscription credentials',
@@ -569,6 +826,7 @@ void main() {
     await tester.tap(find.widgetWithText(FilledButton, 'Sign in'));
     await tester.pumpAndSettle();
     expect(find.text('Basic 1'), findsOneWidget);
+    expect(find.text('Connect for free'), findsNothing);
     expect(find.text('Devices'), findsOneWidget);
     expect(find.text('Renew'), findsOneWidget);
     expect(find.text('Support'), findsOneWidget);

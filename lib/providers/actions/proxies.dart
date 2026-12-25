@@ -170,6 +170,7 @@ class ProxiesAction extends _$ProxiesAction {
   }
 
   Future<void> updateGroups() async {
+    if (ref.read(guestModeProvider)) return;
     var asked = const <String, String>{};
     var settled = _settledChanges;
     final refresh = ++_groupRefreshes;
@@ -210,6 +211,7 @@ class ProxiesAction extends _$ProxiesAction {
       // A later refresh, or the apply that follows a profile switch, has the
       // groups to show.
       if (refresh != _groupRefreshes ||
+          ref.read(guestModeProvider) ||
           profileId != ref.read(currentProfileIdProvider)) {
         return;
       }

@@ -37,6 +37,8 @@ class _RunRequest {
 @Riverpod(keepAlive: true)
 class SetupAction extends _$SetupAction {
   CoreController get _core => ref.read(coreHandlerProvider);
+  bool get _guest => ref.read(guestModeProvider);
+  static const _guestMarker = 'telegram-guest';
 
   Timer? _runtimeTimer;
   final _setupScheduler = SerialTaskScheduler();
@@ -190,7 +192,12 @@ class SetupAction extends _$SetupAction {
       return;
     }
     _startTime = startTime;
-    if (_isRunning) {
+    if (_isRunning && appliedMd5 == _guestMarker) {
+      // Flutter was recreated while the Android service was still alive.
+      // Do not adopt a guest run as the selected profile.
+      await setRunning(false);
+      await applyProfile(force: true);
+    } else if (_isRunning) {
       globalState.lastConfigMd5 = appliedMd5;
       await _run(true, initialize: true, resume: true);
     } else if (ref.read(appSettingProvider).autoRun) {
@@ -201,6 +208,18 @@ class SetupAction extends _$SetupAction {
   }
 
   Future<bool> setRunning(bool running, {bool initialize = false}) async {
+    if (running && ref.read(guestVpnProvider) == GuestVpnState.restoring) {
+      return false;
+    }
+    if (_guest) {
+      if (running) return false;
+      await ref
+          .read(guestVpnProvider.notifier)
+          .disconnect(
+            failed: ref.read(guestVpnProvider) == GuestVpnState.starting,
+          );
+      return true;
+    }
     if (running && !initialize && !ref.read(initProvider)) {
       // A start from Quick Settings, automation or Always-on can arrive while
       // startup is still deciding the run; it waits for that, and yields to
@@ -212,6 +231,71 @@ class SetupAction extends _$SetupAction {
       }
     }
     return _run(running, initialize: running && initialize);
+  }
+
+  Future<void> startGuest(String yaml) async {
+    bool current() =>
+        ref.read(guestVpnProvider) == GuestVpnState.starting &&
+        !ref.read(suspendProvider) &&
+        !ref.read(safeModeProvider);
+    Future<void> install() => _setupScheduler.run(() async {
+      if (!current()) throw StateError('Guest start cancelled');
+      _appliedInputs = null;
+      globalState.lastConfigMd5 = null;
+      globalState.lastConfigCounts = null;
+      if (!await _core.setupGuestConfig(yaml, globalState.ua)) {
+        throw const FormatException();
+      }
+      if (system.isAndroid) {
+        await ref.read(vpnOptionsProvider.future);
+        final error = await service?.syncState(
+          ref.read(sharedStateProvider).needSyncSharedState,
+        );
+        if (error != '') throw StateError('VPN options rejected');
+        await preferences.saveAppliedConfigMd5(_guestMarker);
+      }
+    });
+    // Validate with listeners closed, before prompting for VPN permission.
+    await install();
+    if (current() &&
+        coreNeedsAuthorization &&
+        ref.read(authorizedTunEnableProvider) !=
+            TunAuthorizationState.authorized) {
+      final code = await authorizeCore();
+      if (code == AuthorizeCode.error) throw StateError('TUN denied');
+      ref.read(authorizedTunEnableProvider.notifier).value =
+          TunAuthorizationState.authorized;
+      if (code == AuthorizeCode.success || _tunMissed) {
+        if (!await _restartCoreAfterAuthorization()) {
+          throw StateError('Core restart failed');
+        }
+        // A newly elevated process has no in-memory configuration.
+        await install();
+      }
+    }
+    if (!current()) throw StateError('Guest start cancelled');
+    await _run(true, initialize: false);
+    if (!current() ||
+        _startTime == null ||
+        ref.read(runningVpnOptionsProvider) == null) {
+      throw StateError('VPN did not start');
+    }
+    if (coreNeedsAuthorization && await confirmTunFailed()) {
+      _tunMissed = true;
+      _reopenAuthorization();
+      throw StateError('TUN failed');
+    }
+  }
+
+  Future<void> stopGuest() async {
+    try {
+      await _run(false, initialize: false);
+    } catch (_) {
+      // Never roll a guest disconnect back to a running user profile.
+      _setLocalRunning(false);
+      ref.read(runningVpnOptionsProvider.notifier).value = null;
+      rethrow;
+    }
   }
 
   Future<bool> _run(
@@ -260,6 +344,7 @@ class SetupAction extends _$SetupAction {
       _rollbackRunning(request);
       rethrow;
     }
+    if (_guest) return _isCurrent(request);
     _reconcileTun();
     final applied = await inputsApplied();
     if (_isCurrent(request) && !applied) {
@@ -330,9 +415,17 @@ class SetupAction extends _$SetupAction {
 
   /// An excluded SSID parks the listener without ending the run.
   void syncSuspend() {
+    if (_guest) {
+      if (ref.read(suspendProvider)) {
+        unawaited(ref.read(guestVpnProvider.notifier).disconnect(failed: true));
+      }
+      return;
+    }
     debouncer.call(FunctionTag.suspend, () {
       return _listenerScheduler.run(() async {
-        if (!ref.read(isStartProvider) || ref.read(safeModeProvider)) {
+        if (_guest ||
+            !ref.read(isStartProvider) ||
+            ref.read(safeModeProvider)) {
           return;
         }
         await _setListening(!ref.read(suspendProvider));
@@ -341,7 +434,7 @@ class SetupAction extends _$SetupAction {
   }
 
   Future<void> restartVpn() async {
-    if (!ref.read(isStartProvider)) {
+    if (_guest || !ref.read(isStartProvider)) {
       return;
     }
     final request = _RunRequest(
@@ -430,6 +523,7 @@ class SetupAction extends _$SetupAction {
 
   @visibleForTesting
   Future<void> updateConfig() async {
+    if (_guest) return;
     _configRequests++;
     await globalState.safeRun(() async {
       final patchConfig = ref.read(patchClashConfigProvider);
@@ -441,6 +535,7 @@ class SetupAction extends _$SetupAction {
       // Behind the apply in flight: until its push lands the Core has no
       // config to update and answers "config is not applied".
       final message = await _setupScheduler.run(() {
+        if (_guest) return Future.value('');
         final networkSetting = ref.read(networkSettingProvider);
         return _core.updateConfig(
           _effectivePatchConfig(
@@ -582,6 +677,7 @@ class SetupAction extends _$SetupAction {
   }) async {
     _configRequests++;
     final result = await _setupScheduler.run(() async {
+      if (_guest) return _SetupTaskResult.completed;
       final flagged = _ruleRefreshProfileId;
       final refreshRules =
           flagged != null && flagged == ref.read(currentProfileIdProvider);
@@ -640,6 +736,7 @@ class SetupAction extends _$SetupAction {
   /// authorizes again, as the authorization the Core ran under did not hold.
   Future<void> tunFailed() async {
     while (true) {
+      if (_guest) return;
       final tun = ref.read(patchClashConfigProvider).tun;
       final profileId = ref.read(currentProfileIdProvider);
       final requests = _configRequests;
@@ -651,6 +748,7 @@ class SetupAction extends _$SetupAction {
         continue;
       }
       if (!await confirmTunFailed()) return;
+      if (_guest) return;
       // A config asked for meanwhile may sit behind the answer, unpushed.
       if (!_pushWaiting &&
           requests == _configRequests &&
@@ -869,6 +967,7 @@ class SetupAction extends _$SetupAction {
   /// full, so a push that asked for TUN asks after it as well.
   void _reconcileTun() {
     if (!ref.mounted ||
+        _guest ||
         !coreNeedsAuthorization ||
         ref.read(safeModeProvider) ||
         !ref.read(patchClashConfigProvider).tun.enable) {
@@ -900,7 +999,10 @@ class SetupAction extends _$SetupAction {
 
   @visibleForTesting
   Future<bool> requestAdmin(bool enableTun) async {
-    if (!enableTun || !coreNeedsAuthorization || ref.read(safeModeProvider)) {
+    if (!enableTun ||
+        !coreNeedsAuthorization ||
+        ref.read(safeModeProvider) ||
+        ref.read(guestVpnProvider) == GuestVpnState.restoring) {
       return true;
     }
     final authorizationState = ref.read(authorizedTunEnableProvider);

@@ -197,6 +197,7 @@ var methodHandlers = map[CoreMethod]methodHandler{
 	getProxyDefinitionMethod:  withFallible(handleGetProxyDefinition),
 	buildProfileMethod:        withFallible(handleBuildProfile),
 	setupConfigMethod:         withMessage(handleSetupConfig),
+	setupGuestConfigMethod:    withArguments(handleSetupGuestConfig),
 	updateConfigMethod:        withMessage(updateConfig),
 	validateProxiesMethod:     withArguments(handleValidateProxies),
 	validateFiltersMethod:     withArguments(handleValidateFilters),

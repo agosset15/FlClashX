@@ -51,6 +51,9 @@ class _SignInState extends ConsumerState<_SignIn> {
       throw CabinetError.email;
     }
     if (_resendAt?.isAfter(DateTime.now()) == true) throw CabinetError.wait;
+    // Switching to email cancels polling, but keeps the guest tunnel.
+    _timer?.cancel();
+    _challenge = null;
     await ref.read(cabinetProvider).sendCode(email, _locale);
     if (!mounted) return;
     _sent = true;
@@ -119,6 +122,13 @@ class _SignInState extends ConsumerState<_SignIn> {
         _working || ref.watch(kagoProvider.select((value) => value.busy));
     final challenge = _challenge;
     final enabled = methods.value;
+    final guest = ref.watch(guestVpnProvider);
+    final connected = guest == GuestVpnState.connected;
+    final VoidCallback? signIn = challenge != null
+        ? () => _open(context, challenge.url.toString())
+        : busy
+        ? null
+        : _telegram;
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: ShapeDecoration(
@@ -134,7 +144,6 @@ class _SignInState extends ConsumerState<_SignIn> {
             l.kagoLogin,
             style: AppTextStyle.title2.of(context, emphasized: true),
           ),
-          Text(l.kagoIntro, style: AppTextStyle.callout.of(context)),
           if (enabled == null && methods.isLoading)
             const LinearProgressIndicator()
           else if (enabled == null || (!enabled.email && !enabled.telegram))
@@ -142,14 +151,8 @@ class _SignInState extends ConsumerState<_SignIn> {
               CabinetError.unavailable,
               retry: () => ref.invalidate(signInMethodsProvider),
             )
-          else if (challenge != null) ...[
-            Text(l.kagoConfirm),
-            FilledButton(
-              onPressed: () => _open(context, challenge.url.toString()),
-              child: const Text('Telegram'),
-            ),
-            TextButton(onPressed: _back, child: Text(l.cancel)),
-          ] else if (_sent) ...[
+          else if (_sent) ...[
+            if (connected) _GuestVpnPrompt(state: guest),
             Text(l.kagoSent(_email.text.trim())),
             TextField(
               controller: _code,
@@ -183,12 +186,18 @@ class _SignInState extends ConsumerState<_SignIn> {
               ],
             ),
           ] else ...[
-            if (enabled.telegram)
-              FilledButton(
-                onPressed: busy ? null : _telegram,
-                style: FilledButton.styleFrom(minimumSize: const Size(0, 48)),
-                child: Text(l.kagoTelegram),
-              ),
+            if (enabled.telegram) ...[
+              if (challenge != null) Text(l.kagoConfirm),
+              if (!connected)
+                FilledButton(
+                  onPressed: signIn,
+                  style: FilledButton.styleFrom(minimumSize: const Size(0, 48)),
+                  child: Text(l.kagoTelegram),
+                ),
+              _GuestVpnPrompt(state: guest, signIn: signIn, showSignIn: true),
+              if (challenge != null)
+                TextButton(onPressed: _back, child: Text(l.cancel)),
+            ],
             if (enabled.email) ...[
               TextField(
                 controller: _email,
@@ -210,6 +219,7 @@ class _SignInState extends ConsumerState<_SignIn> {
           ],
           if (_error case final error?) _Failure(error),
           if (busy && challenge == null) const LinearProgressIndicator(),
+          Text(l.kagoIntro, style: AppTextStyle.footnote.of(context)),
           Text(l.kagoNotice, style: AppTextStyle.footnote.of(context)),
           Wrap(
             children: [
@@ -223,6 +233,80 @@ class _SignInState extends ConsumerState<_SignIn> {
               ),
             ],
           ),
+        ],
+      ),
+    );
+  }
+}
+
+class _GuestVpnPrompt extends ConsumerWidget {
+  const _GuestVpnPrompt({
+    required this.state,
+    this.signIn,
+    this.showSignIn = false,
+  });
+
+  final GuestVpnState state;
+  final VoidCallback? signIn;
+  final bool showSignIn;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = context.appLocalizations;
+    final colors = DashboardColors.of(context);
+    final connected = state == GuestVpnState.connected;
+    final failure = switch (state) {
+      GuestVpnState.failed => l.kagoVpnFailed,
+      GuestVpnState.occupied => l.kagoVpnBusy,
+      _ => null,
+    };
+    final controller = ref.read(guestVpnProvider.notifier);
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: ShapeDecoration(
+        shape: AppShape.md,
+        color: connected ? colors.okContainer : colors.tone,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 6,
+        children: [
+          Semantics(
+            liveRegion: true,
+            child: Text(
+              connected ? '🟢 ${l.kagoVpnConnected}' : l.kagoVpnHelp,
+              style: AppTextStyle.headline.of(context, emphasized: true),
+            ),
+          ),
+          if (connected) ...[
+            if (showSignIn) ...[
+              Text(l.kagoVpnReady, style: AppTextStyle.subheadline.of(context)),
+              FilledButton(onPressed: signIn, child: Text(l.kagoTelegram)),
+            ],
+            TextButton(
+              onPressed: controller.disconnect,
+              child: Text(l.kagoVpnDisconnect),
+            ),
+          ] else ...[
+            Text(l.kagoVpnHint, style: AppTextStyle.subheadline.of(context)),
+            if (failure != null)
+              Semantics(
+                liveRegion: true,
+                child: Text(
+                  failure,
+                  style: TextStyle(color: context.colorScheme.error),
+                ),
+              ),
+            if (state == GuestVpnState.downloading ||
+                state.ownsCore ||
+                state == GuestVpnState.restoring)
+              const LinearProgressIndicator()
+            else
+              OutlinedButton(
+                onPressed: controller.connect,
+                child: Text(failure == null ? l.kagoVpnConnect : l.retry),
+              ),
+          ],
         ],
       ),
     );

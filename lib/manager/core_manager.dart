@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/core/core.dart';
 import 'package:fl_clash/enum/enum.dart';
+import 'package:fl_clash/features/kago/guest_vpn.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/action.dart';
 import 'package:fl_clash/providers/app.dart';
@@ -108,6 +109,7 @@ class _CoreContainerState extends ConsumerState<CoreManager>
 
   @override
   Future<void> onDelay(Delay delay) async {
+    if (ref.read(guestModeProvider)) return;
     super.onDelay(delay);
     final proxiesAction = ref.read(proxiesActionProvider.notifier);
     proxiesAction.setDelay(delay);
@@ -172,6 +174,7 @@ class _CoreContainerState extends ConsumerState<CoreManager>
 
   @override
   Future<void> onLoaded(String providerName) async {
+    if (ref.read(guestModeProvider)) return;
     final provider = await _core.getExternalProvider(providerName);
     if (!mounted) {
       return;

@@ -1,4 +1,12 @@
 {
+  "kagoVpnHelp": "Не открывается Telegram?",
+  "kagoVpnHint": "Подключите бесплатный VPN для Telegram, чтобы войти в свой аккаунт KAGO.",
+  "kagoVpnConnect": "Подключить бесплатно",
+  "kagoVpnConnected": "VPN для Telegram подключён",
+  "kagoVpnReady": "Теперь вы можете войти через Telegram.",
+  "kagoVpnDisconnect": "Отключить VPN",
+  "kagoVpnFailed": "Не удалось подключить VPN для Telegram.",
+  "kagoVpnBusy": "Сначала отключите текущий VPN.",
   "kagoDeviceList": "Устройства",
   "kagoDeviceEmpty": "К этой подписке пока не подключены устройства.",
   "kagoThisDevice": "Это устройство",

@@ -201,8 +201,11 @@ SharedState sharedState(Ref ref) {
       ),
     ),
   );
-  final notificationGroup = appSetting.showStats ? _notificationGroup(ref) : '';
-  final currentProfileName = currentProfile.label;
+  final guest = ref.watch(guestModeProvider);
+  final notificationGroup = appSetting.showStats && !guest
+      ? _notificationGroup(ref)
+      : '';
+  final currentProfileName = guest ? 'KAGO · Telegram' : currentProfile.label;
   final selectedMap = currentProfile.selectedMap;
   final testUrl = appSetting.testUrl;
   return SharedState(
@@ -253,6 +256,21 @@ Future<List<String>> vpnRouteAddress(Ref ref) {
 
 @Riverpod(keepAlive: true)
 Future<VpnOptions> vpnOptions(Ref ref) async {
+  if (ref.watch(guestModeProvider)) {
+    return VpnOptions(
+      enable: true,
+      port: 0,
+      ipv6: true,
+      dnsHijacking: true,
+      accessControlProps: const AccessControlProps(),
+      allowBypass: false,
+      systemProxy: false,
+      bypassDomain: const [],
+      stack: defaultTun.stack.name,
+      mtu: defaultTun.mtu,
+      congestionController: defaultTun.congestionController,
+    );
+  }
   final networkSetting = ref.watch(
     networkSettingProvider.select(
       (state) => (

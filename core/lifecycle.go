@@ -69,6 +69,7 @@ func handleStopListener() bool {
 	handleCloseConnections()
 	closeOpenInbound()
 	resolver.ResetConnection()
+	clearGuestConfig()
 	return true
 }
 
@@ -151,6 +152,7 @@ func handleShutdown() bool {
 	stopDelayWatch()
 	executor.Shutdown()
 	currentConfig = nil
+	guestFallback = nil
 	isInit.Store(false)
 	configMu.Unlock()
 

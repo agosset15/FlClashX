@@ -1,4 +1,12 @@
 {
+  "kagoVpnHelp": "Telegram を開けませんか？",
+  "kagoVpnHint": "Telegram 用の無料 VPN に接続して、KAGO アカウントにログインできます。",
+  "kagoVpnConnect": "無料で接続",
+  "kagoVpnConnected": "Telegram 用 VPN に接続しました",
+  "kagoVpnReady": "Telegram でログインできます。",
+  "kagoVpnDisconnect": "VPN を切断",
+  "kagoVpnFailed": "Telegram 用 VPN に接続できませんでした。",
+  "kagoVpnBusy": "先に現在の VPN を切断してください。",
   "kagoDeviceList": "デバイス",
   "kagoDeviceEmpty": "このプランにはまだデバイスが登録されていません。",
   "kagoThisDevice": "このデバイス",

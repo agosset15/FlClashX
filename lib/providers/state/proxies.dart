@@ -54,6 +54,7 @@ ProxyState proxyState(Ref ref) {
   return ProxyState(
     isStart: !suspend && isStart && coreAlive,
     systemProxy:
+        !ref.watch(guestModeProvider) &&
         systemProxySelector.systemProxy &&
         ref.watch(systemProxyAllowedProvider),
     bassDomain: systemProxySelector.bypassDomain,

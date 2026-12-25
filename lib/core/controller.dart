@@ -177,6 +177,14 @@ class CoreController {
     return _interface.updateConfig(updateParams);
   }
 
+  // Bypass argument logging for the subscription, which contains credentials.
+  Future<bool> setupGuestConfig(String yaml, String ua) async =>
+      await _interface.invokeMethod<bool>(
+        method: CoreMethod.setupGuestConfig,
+        arguments: {'yaml': yaml, 'ua': ua},
+      ) ??
+      false;
+
   Future<String> setupConfig({
     required SetupParams params,
     Future<void> Function()? preloadInvoke,

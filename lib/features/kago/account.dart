@@ -9,6 +9,7 @@ import 'package:fl_clash/providers/providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'cabinet.dart';
+import 'guest_vpn.dart';
 
 final cabinetProvider = Provider<CabinetApi>((ref) {
   final api = CabinetApi(namespace: appSystemName);
@@ -100,6 +101,10 @@ class KagoController extends Notifier<KagoState> {
         }
       }
     } finally {
+      if (ref.mounted && api.signedIn && !state.signedIn) {
+        // The API can accept a session before secure storage reports an error.
+        await _finishSignIn();
+      }
       _operation?.complete();
       _operation = null;
       if (ref.mounted) {
@@ -184,6 +189,7 @@ class KagoController extends Notifier<KagoState> {
     _resetting = true;
     try {
       await _operation?.future;
+      await ref.read(guestVpnProvider.notifier).disconnect();
       final user = int.tryParse(await _api.read(_ownerKey) ?? '');
       if (user != null) await _api.saveBindings(user, {});
       await _api.write(_ownerKey, null);
@@ -209,7 +215,13 @@ class KagoController extends Notifier<KagoState> {
     if (await _api.check(challenge, locale, current)) await _sync();
   });
 
+  Future<void> _finishSignIn() async {
+    state = const KagoState(busy: true, signedIn: true);
+    await ref.read(guestVpnProvider.notifier).disconnect();
+  }
+
   Future<void> _sync({PlanRef? retryBlocked}) async {
+    if (_api.signedIn && !state.signedIn) await _finishSignIn();
     final account = await _api.account();
     state = KagoState(busy: true, signedIn: true, account: account);
     await _api.write(_ownerKey, account.id.toString());

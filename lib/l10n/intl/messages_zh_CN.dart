@@ -914,6 +914,22 @@ class MessageLookup extends MessageLookupByLibrary {
       "无法连接 KAGO。请检查网络后重试。",
     ),
     "kagoUntil": m48,
+    "kagoVpnBusy": MessageLookupByLibrary.simpleMessage("请先断开当前 VPN。"),
+    "kagoVpnConnect": MessageLookupByLibrary.simpleMessage("免费连接"),
+    "kagoVpnConnected": MessageLookupByLibrary.simpleMessage(
+      "已连接 Telegram 专用 VPN",
+    ),
+    "kagoVpnDisconnect": MessageLookupByLibrary.simpleMessage("断开 VPN"),
+    "kagoVpnFailed": MessageLookupByLibrary.simpleMessage(
+      "无法连接 Telegram 专用 VPN。",
+    ),
+    "kagoVpnHelp": MessageLookupByLibrary.simpleMessage("无法打开 Telegram？"),
+    "kagoVpnHint": MessageLookupByLibrary.simpleMessage(
+      "连接免费的 Telegram 专用 VPN，登录你的 KAGO 账号。",
+    ),
+    "kagoVpnReady": MessageLookupByLibrary.simpleMessage(
+      "现在可以通过 Telegram 登录了。",
+    ),
     "kagoWait": MessageLookupByLibrary.simpleMessage("请求过多，请稍等一分钟。"),
     "keepAliveIdle": MessageLookupByLibrary.simpleMessage("TCP 保持活动空闲时间"),
     "keepAliveIntervalDesc": MessageLookupByLibrary.simpleMessage("TCP保持活动间隔"),

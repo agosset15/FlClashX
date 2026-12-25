@@ -55,6 +55,86 @@ class AppLocalizations {
     return Localizations.of<AppLocalizations>(context, AppLocalizations);
   }
 
+  /// `Can’t open Telegram?`
+  String get kagoVpnHelp {
+    return Intl.message(
+      'Can’t open Telegram?',
+      name: 'kagoVpnHelp',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Connect to a free VPN for Telegram to sign in to your KAGO account.`
+  String get kagoVpnHint {
+    return Intl.message(
+      'Connect to a free VPN for Telegram to sign in to your KAGO account.',
+      name: 'kagoVpnHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Connect for free`
+  String get kagoVpnConnect {
+    return Intl.message(
+      'Connect for free',
+      name: 'kagoVpnConnect',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `VPN for Telegram connected`
+  String get kagoVpnConnected {
+    return Intl.message(
+      'VPN for Telegram connected',
+      name: 'kagoVpnConnected',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `You can now sign in with Telegram.`
+  String get kagoVpnReady {
+    return Intl.message(
+      'You can now sign in with Telegram.',
+      name: 'kagoVpnReady',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Disconnect VPN`
+  String get kagoVpnDisconnect {
+    return Intl.message(
+      'Disconnect VPN',
+      name: 'kagoVpnDisconnect',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Couldn’t connect to the VPN for Telegram.`
+  String get kagoVpnFailed {
+    return Intl.message(
+      'Couldn’t connect to the VPN for Telegram.',
+      name: 'kagoVpnFailed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Disconnect your current VPN first.`
+  String get kagoVpnBusy {
+    return Intl.message(
+      'Disconnect your current VPN first.',
+      name: 'kagoVpnBusy',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `Devices`
   String get kagoDeviceList {
     return Intl.message('Devices', name: 'kagoDeviceList', desc: '', args: []);

@@ -51,6 +51,7 @@ enum CoreMethod {
   getCoreVersion,
   crash,
   setupConfig,
+  setupGuestConfig,
   clearEffect,
   updateDns,
   watchRoute,

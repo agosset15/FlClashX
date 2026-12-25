@@ -1,4 +1,12 @@
 {
+  "kagoVpnHelp": "无法打开 Telegram？",
+  "kagoVpnHint": "连接免费的 Telegram 专用 VPN，登录你的 KAGO 账号。",
+  "kagoVpnConnect": "免费连接",
+  "kagoVpnConnected": "已连接 Telegram 专用 VPN",
+  "kagoVpnReady": "现在可以通过 Telegram 登录了。",
+  "kagoVpnDisconnect": "断开 VPN",
+  "kagoVpnFailed": "无法连接 Telegram 专用 VPN。",
+  "kagoVpnBusy": "请先断开当前 VPN。",
   "kagoDeviceList": "设备",
   "kagoDeviceEmpty": "此订阅尚未注册设备。",
   "kagoThisDevice": "本机",

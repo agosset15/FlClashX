@@ -1173,6 +1173,24 @@ class MessageLookup extends MessageLookupByLibrary {
       "Could not reach KAGO. Check your connection and try again.",
     ),
     "kagoUntil": m48,
+    "kagoVpnBusy": MessageLookupByLibrary.simpleMessage(
+      "Disconnect your current VPN first.",
+    ),
+    "kagoVpnConnect": MessageLookupByLibrary.simpleMessage("Connect for free"),
+    "kagoVpnConnected": MessageLookupByLibrary.simpleMessage(
+      "VPN for Telegram connected",
+    ),
+    "kagoVpnDisconnect": MessageLookupByLibrary.simpleMessage("Disconnect VPN"),
+    "kagoVpnFailed": MessageLookupByLibrary.simpleMessage(
+      "Couldn’t connect to the VPN for Telegram.",
+    ),
+    "kagoVpnHelp": MessageLookupByLibrary.simpleMessage("Can’t open Telegram?"),
+    "kagoVpnHint": MessageLookupByLibrary.simpleMessage(
+      "Connect to a free VPN for Telegram to sign in to your KAGO account.",
+    ),
+    "kagoVpnReady": MessageLookupByLibrary.simpleMessage(
+      "You can now sign in with Telegram.",
+    ),
     "kagoWait": MessageLookupByLibrary.simpleMessage(
       "Too many requests. Please wait a minute.",
     ),
