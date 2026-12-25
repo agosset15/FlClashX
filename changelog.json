@@ -2,14 +2,24 @@
   "schemaVersion": 2,
   "versions": [
     {
-      "version": "0.5.12",
-      "tag": "v0.5.12",
-      "date": "2026-12-12",
+      "version": "0.5.13",
+      "tag": "v0.5.13",
+      "date": "2026-12-25",
       "prerelease": false,
       "groups": [
         {
           "type": "feat",
           "entries": [
+            {
+              "id": "9eeff44",
+              "scope": "KAGO account",
+              "text": "Sign in with Telegram or an email code to sync active subscriptions automatically. Open Support chat from Settings to get help, even as a guest."
+            },
+            {
+              "id": "3f99ca3",
+              "scope": "Subscriptions",
+              "text": "Manage devices, open renewal and contact support from each plan. If you hit the device limit, remove an old device and retry setup."
+            },
             {
               "id": "6fabf93",
               "scope": "core",
@@ -67,7 +77,7 @@
             {
               "id": "b1840c9",
               "scope": "disclaimer",
-              "text": "The terms no longer claim the app sends crash reports to Firebase: it collects nothing"
+              "text": "Removed an incorrect statement about sending crash reports to Firebase."
             },
             {
               "id": "bfdda45",

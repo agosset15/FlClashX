@@ -1,9 +1,11 @@
 # Changelog
 
-## v0.5.12 (2026-12-12)
+## v0.5.13 (2026-12-25)
 
 **Features**
 
+- **KAGO account** Sign in with Telegram or an email code to sync active subscriptions automatically. Open Support chat from Settings to get help, even as a guest. (9eeff44)
+- **Subscriptions** Manage devices, open renewal and contact support from each plan. If you hit the device limit, remove an old device and retry setup. (3f99ca3)
 - **core** mihomo v1.19.35: IPv6 fixes in TUN, DNS that recovers after a network change, domain sniffing that no longer switches itself off for an address, and a DNS setting that turns off Fake-IP mapping (6fabf93)
 - **proxies** In the proxies list, a group whose last delay test timed out has an orange delay test button, so the groups behind the dashboard's timed-out count are easy to find (4b5be2a)
 - **android** An optional setting shows the live speed and the current server in the VPN notification, updated only while the screen is on (8b4e67e)
@@ -17,7 +19,7 @@
 
 - **windows** Restart in the tray menu opens the app again instead of only closing it (1c4540f)
 - **windows** Flutter 3.50.2: fixes a Windows crash while rendering and freezes of the Linux window (a3765ec)
-- **disclaimer** The terms no longer claim the app sends crash reports to Firebase: it collects nothing (b1840c9)
+- **disclaimer** Removed an incorrect statement about sending crash reports to Firebase. (b1840c9)
 - **ui** Hovering the floating navigation bar with a mouse no longer shows a highlight that looks like a selection (bfdda45)
 - **linux** After a deb upgrade from 0.4 the install directory belongs to root again, so the Helper installs and TUN turns on — thanks to Samriel (1af2def)
 - **linux** On Linux with the proprietary NVIDIA driver the window shows the whole interface again instead of a corner of it — thanks to Samriel (b141b04)

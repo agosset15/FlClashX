@@ -1,7 +1,7 @@
 name: fl_clash
 description: KAGO VPN client with personal accounts and automatic subscription sync, based on FlClashX and Mihomo.
 publish_to: 'none'
-version: 0.5.12+2026121201
+version: 0.5.13+2026122501
 environment:
   sdk: '>=3.10.0 <4.0.0'
 
