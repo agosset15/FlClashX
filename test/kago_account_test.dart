@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:fl_clash/common/device_identity.dart';
 import 'package:fl_clash/features/kago/account.dart';
 import 'package:fl_clash/features/kago/cabinet.dart';
 import 'package:fl_clash/l10n/l10n.dart';
@@ -16,6 +17,12 @@ import 'helpers/test_profiles.dart';
 
 const _link = 'https://subscriptions.example/one';
 const _other = 'https://subscriptions.example/two';
+const _planKey = (user: 10, id: 1);
+
+class _Identity extends DeviceIdentity {
+  @override
+  Future<Map<String, String>> headers() async => {hwidHeader: 'this-device'};
+}
 
 Json _plan(int id, String url, {String status = 'ACTIVE'}) => {
   'id': id,
@@ -79,6 +86,8 @@ void main() {
   late _Profiles profiles;
   late _Api api;
   late List<Json> plans;
+  late List<Json> devices;
+  late int deviceStatus;
   late Map<String, String> store;
   late List<RequestOptions> requests;
   late int refreshStatus;
@@ -107,7 +116,22 @@ void main() {
               'cabinet_csrf_token=csrf; Secure; Path=/',
             );
           }
+          if (options.method == 'DELETE' &&
+              path.startsWith('/api/subscriptions/me/1/devices/') &&
+              deviceStatus == 200) {
+            devices.removeWhere(
+              (d) => d['hwid'] == options.uri.pathSegments.last,
+            );
+          }
           final (status, data) = switch (path) {
+            '/api/subscriptions/me/1/devices' => (
+              deviceStatus,
+              {'items': devices, 'total': devices.length},
+            ),
+            _ when options.method == 'DELETE' => (
+              deviceStatus == 200 ? 204 : deviceStatus,
+              null,
+            ),
             '/api/auth/methods' => (
               200,
               {'email': true, 'telegram_deeplink': true},
@@ -162,6 +186,16 @@ void main() {
     await AppLocalizations.load(const Locale('en'));
     store = {};
     plans = [_plan(1, _link)];
+    devices = [
+      {'name': 'Work phone', 'hwid': 'this-device', 'platform': 'Android'},
+      {
+        'device_model': 'Old laptop',
+        'hwid': 'old#device?',
+        'platform': 'Windows',
+        'created_at': '2026-05-01T08:30:00Z',
+      },
+    ];
+    deviceStatus = 200;
     requests = [];
     verifyStatus = refreshStatus = 200;
     confirmed = false;
@@ -173,6 +207,162 @@ void main() {
 
   Future<void> login() =>
       controller.verify('alice@example.org', '012345', 'en');
+
+  test(
+    'renewal and support use the selected ID without subscription credentials',
+    () async {
+      await login();
+      final plan = container.read(kagoProvider).plan(_planKey)!;
+      expect(plan.renewalUrl, '$cabinetUrl/?sub=1&renew=1');
+      expect(plan.canRenew, isTrue);
+      expect(
+        KagoPlan.fromJson({
+          ..._plan(2, _other),
+          'expire_at': '2099-01-01T00:00:00Z',
+        }).canRenew,
+        isFalse,
+      );
+      expect(
+        KagoPlan.fromJson(_plan(3, _other, status: 'DISABLED')).canRenew,
+        isFalse,
+      );
+      await controller.supportIdentity(
+        signedIn: true,
+        user: 10,
+        plan: _planKey,
+      );
+      expect(requests.last.data, {'subscription_id': 1});
+      await expectLater(
+        controller.supportIdentity(
+          signedIn: true,
+          user: 10,
+          plan: (user: 10, id: 7),
+        ),
+        throwsA(CabinetError.expired),
+      );
+    },
+  );
+
+  test(
+    'device removal is scoped, authenticated and accepts an empty response',
+    () async {
+      await login();
+      final items = await controller.devices(_planKey);
+      expect(items.first.matches('this-device'), isTrue);
+      await controller.removeDevice(_planKey, items.last);
+      final request = requests.last;
+      expect(request.method, 'DELETE');
+      expect(
+        request.uri.toString(),
+        '$cabinetUrl/api/subscriptions/me/1/devices/old%23device%3F',
+      );
+      expect(request.headers['Authorization'], 'Bearer access');
+      expect(request.headers.containsKey('Cookie'), isFalse);
+      expect((await controller.devices(_planKey)).single.name, 'Work phone');
+      expect(store.values.join(), isNot(contains('old#device')));
+      await controller.signOut();
+      await expectLater(
+        controller.removeDevice(_planKey, items.last),
+        throwsA(CabinetError.expired),
+      );
+      expect(requests.where((r) => r.method == 'DELETE'), hasLength(1));
+    },
+  );
+
+  test(
+    'a retry downloads only the selected device-limited profile again',
+    () async {
+      plans.add(_plan(2, _other));
+      await login();
+      for (final item in container.read(profilesProvider)) {
+        profiles.putProfile(
+          item.copyWith(
+            providerHeaders: {'x-hwid-max-devices-reached': 'true'},
+          ),
+        );
+      }
+      await controller.refresh();
+      expect(profiles.downloads, [_link, _other]);
+      await controller.retryPlan(_planKey);
+      expect(profiles.downloads, [_link, _other, _link]);
+    },
+  );
+
+  test('a removed plan cannot be used by a queued device operation', () async {
+    await login();
+    final items = await controller.devices(_planKey);
+    plans.clear();
+    final refresh = controller.refresh();
+    await expectLater(
+      controller.removeDevice(_planKey, items.last),
+      throwsA(CabinetError.expired),
+    );
+    await refresh;
+    expect(requests.where((request) => request.method == 'DELETE'), isEmpty);
+  });
+
+  Future<void> openDevices(WidgetTester tester) async {
+    final original = deviceIdentity;
+    deviceIdentity = _Identity();
+    addTearDown(() => deviceIdentity = original);
+    tester.view.physicalSize = const Size(360, 740);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    container.read(viewSizeProvider.notifier).value = const Size(360, 740);
+    container.read(initProvider.notifier).value = true;
+    await tester.runAsync(login);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const TestApp(child: KagoDevicesView(plan: _planKey)),
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets(
+    'device list can recover from failure and clears on plan removal',
+    (tester) async {
+      deviceStatus = 503;
+      await openDevices(tester);
+      expect(find.text('Retry'), findsOneWidget);
+      expect(find.textContaining('No devices'), findsNothing);
+      deviceStatus = 200;
+      await tester.tap(find.text('Retry'));
+      await tester.pumpAndSettle();
+      expect(find.text('Work phone'), findsOneWidget);
+      plans.clear();
+      await tester.runAsync(controller.refresh);
+      await tester.pumpAndSettle();
+      expect(find.text('Work phone'), findsNothing);
+      expect(find.text('Subscription unavailable'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'device list hides identifiers and requires confirmation to remove',
+    (tester) async {
+      await openDevices(tester);
+      expect(find.textContaining('This device'), findsOneWidget);
+      expect(find.textContaining('old#device'), findsNothing);
+      expect(find.text('Old laptop'), findsOneWidget);
+      expect(find.byTooltip('Remove device'), findsOneWidget);
+      await tester.tap(find.byTooltip('Remove device'));
+      await tester.pumpAndSettle();
+      expect(requests.where((r) => r.method == 'DELETE'), isEmpty);
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(requests.where((r) => r.method == 'DELETE'), isEmpty);
+      await tester.tap(find.byTooltip('Remove device'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Remove'));
+      await tester.pumpAndSettle();
+      expect(requests.where((r) => r.method == 'DELETE'), hasLength(1));
+      expect(find.text('Old laptop'), findsNothing);
+      expect(find.text('Work phone'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   test('support tickets use the cabinet session and never persist', () async {
     await login();
@@ -379,6 +569,9 @@ void main() {
     await tester.tap(find.widgetWithText(FilledButton, 'Sign in'));
     await tester.pumpAndSettle();
     expect(find.text('Basic 1'), findsOneWidget);
+    expect(find.text('Devices'), findsOneWidget);
+    expect(find.text('Renew'), findsOneWidget);
+    expect(find.text('Support'), findsOneWidget);
     expect(find.text('Connect'), findsOneWidget);
     expect(find.textContaining(_link), findsNothing);
     await tester.tap(find.text('Connect'));

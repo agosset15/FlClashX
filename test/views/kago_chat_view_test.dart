@@ -25,7 +25,7 @@ void main() {
     addTearDown(tester.view.reset);
     final chat = _Chat()..status = ChatStatus.ready;
     final container = ProviderContainer(
-      overrides: [supportChatProvider.overrideWithValue(chat)],
+      overrides: [supportChatProvider(null).overrideWithValue(chat)],
     );
     globalState.container = container;
     addTearDown(container.dispose);

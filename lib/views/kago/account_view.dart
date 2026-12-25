@@ -16,6 +16,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+part 'devices.dart';
 part 'sign_in.dart';
 
 void openKagoAccount(BuildContext context) =>
@@ -90,6 +91,11 @@ class _KagoAccountViewState extends ConsumerState<KagoAccountView> {
     if (confirmed == true && mounted) {
       await ref.read(kagoProvider.notifier).signOut();
     }
+  }
+
+  void _openCabinet(String url) {
+    _returning = true;
+    unawaited(_open(context, url));
   }
 
   @override
@@ -189,14 +195,17 @@ class _KagoAccountViewState extends ConsumerState<KagoAccountView> {
                           l.kagoEmpty,
                           style: AppTextStyle.headline.of(context),
                         ),
-                      for (final plan in account.plans) _PlanCard(plan: plan),
+                      for (final plan in account.plans)
+                        _PlanCard(
+                          owner: account.id,
+                          plan: plan,
+                          renew: () => _openCabinet(plan.renewalUrl),
+                        ),
                     ],
                     if (state.signedIn) ...[
                       FilledButton.tonal(
                         onPressed: () {
-                          _returning = true;
-                          _open(
-                            context,
+                          _openCabinet(
                             account?.plans.isEmpty == true
                                 ? '$cabinetUrl/purchase'
                                 : cabinetUrl,
@@ -254,13 +263,20 @@ Future<void> _open(BuildContext context, String url) async {
 }
 
 class _PlanCard extends ConsumerWidget {
-  const _PlanCard({required this.plan});
+  const _PlanCard({
+    required this.owner,
+    required this.plan,
+    required this.renew,
+  });
+  final int owner;
   final KagoPlan plan;
+  final VoidCallback renew;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = context.appLocalizations;
     final profile = profileForPlan(ref.watch(profilesProvider), plan);
+    final key = (user: owner, id: plan.id);
     final selected =
         profile != null && ref.watch(currentProfileIdProvider) == profile.id;
     final running = ref.watch(isStartProvider);
@@ -277,7 +293,9 @@ class _PlanCard extends ConsumerWidget {
       context,
     ).formatShortDate(plan.expires.toLocal());
     final status = plan.active
-        ? l.kagoActive
+        ? plan.trial
+              ? l.kagoTrialPlan
+              : l.kagoActive
         : switch (plan.status) {
             'EXPIRED' || 'ACTIVE' => l.subscriptionExpired,
             'LIMITED' => l.kagoLimited,
@@ -297,15 +315,25 @@ class _PlanCard extends ConsumerWidget {
         spacing: 12,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
-            status,
-            style: AppTextStyle.subheadline
-                .of(context, emphasized: true)
-                .copyWith(
-                  color: plan.active
-                      ? const Color(0xff84efb3)
-                      : const Color(0xffffdf90),
-                ),
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+              decoration: const ShapeDecoration(
+                shape: AppShape.full,
+                color: Colors.white10,
+              ),
+              child: Text(
+                status,
+                style: AppTextStyle.footnote
+                    .of(context, emphasized: true)
+                    .copyWith(
+                      color: plan.active
+                          ? const Color(0xff84efb3)
+                          : const Color(0xffffdf90),
+                    ),
+              ),
+            ),
           ),
           Text(
             plan.name,
@@ -324,7 +352,7 @@ class _PlanCard extends ConsumerWidget {
             ),
           Text(
             [
-              if (plan.expires.year < 2099) l.kagoUntil(date),
+              if (plan.unlimitedTime) l.infiniteTime else l.kagoUntil(date),
               if (plan.devices > 0) l.kagoDevices(plan.devices),
             ].join('  ·  '),
             style: AppTextStyle.callout
@@ -374,12 +402,41 @@ class _PlanCard extends ConsumerWidget {
                     : l.kagoConnect,
               ),
             )
-          else if (plan.active && refusal == null && !busy)
+          else if (plan.active &&
+              profile?.headers.deviceIdUnsupported != true &&
+              !busy)
             OutlinedButton(
               style: OutlinedButton.styleFrom(foregroundColor: Colors.white),
-              onPressed: ref.read(kagoProvider.notifier).refresh,
-              child: Text(l.retry),
+              onPressed: () => ref.read(kagoProvider.notifier).retryPlan(key),
+              child: Text(l.kagoRetrySetup),
             ),
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            children: [
+              TextButton(
+                style: TextButton.styleFrom(foregroundColor: Colors.white),
+                onPressed: () => BaseNavigator.push<void>(
+                  context,
+                  KagoDevicesView(plan: key),
+                ),
+                child: Text(l.kagoDeviceList),
+              ),
+              if (plan.canRenew)
+                TextButton(
+                  style: TextButton.styleFrom(foregroundColor: Colors.white),
+                  onPressed: renew,
+                  child: Text(plan.trial ? l.kagoPlans : l.renew),
+                ),
+              TextButton(
+                style: TextButton.styleFrom(foregroundColor: Colors.white),
+                onPressed: () => BaseNavigator.push<void>(
+                  context,
+                  SupportChatView(plan: key),
+                ),
+                child: Text(l.support),
+              ),
+            ],
+          ),
         ],
       ),
     );

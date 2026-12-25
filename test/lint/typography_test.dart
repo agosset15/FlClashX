@@ -1,6 +1,5 @@
 import 'dart:io';
 
-import 'package:path/path.dart' as p;
 import 'package:test/test.dart';
 
 const _typography = 'lib/ui/typography.dart';
@@ -22,7 +21,7 @@ void main() {
     final offenders = <String>[];
 
     for (final entity in Directory('lib').listSync(recursive: true)) {
-      final path = p.relative(entity.path);
+      final path = entity.uri.path;
       if (entity is! File || !path.endsWith('.dart') || _isGenerated(path)) {
         continue;
       }

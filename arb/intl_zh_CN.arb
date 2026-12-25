@@ -1,4 +1,13 @@
 {
+  "kagoDeviceList": "设备",
+  "kagoDeviceEmpty": "此订阅尚未注册设备。",
+  "kagoThisDevice": "本机",
+  "kagoAdded": "添加于 {date}",
+  "kagoRemoveDevice": "移除设备",
+  "kagoRemoveHint": "从 {plan} 移除 {device}？这会腾出一个名额。如果该设备仍有订阅链接，就可以重新注册。",
+  "kagoDeviceRemoved": "设备已移除",
+  "kagoRetrySetup": "重试设置",
+  "kagoTrialPlan": "试用订阅",
   "kagoChat": "客服聊天",
   "kagoChatGuest": "访客",
   "kagoChatHello": "有什么可以帮您？",

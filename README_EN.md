@@ -14,7 +14,9 @@
 
 KAGO VPN is an open-source client based on FlClashX, [FlClash](https://github.com/chen08209/FlClash) and Mihomo. Sign in through Telegram or enter the six-digit code sent to your email. KAGO adds your active subscriptions automatically. Choose **Connect** on the plan you want to use.
 
-Already have profiles? Open **Settings → KAGO account**. The app checks for new subscriptions and reissued links on sign-in, on startup and every 20 minutes while running. Use the refresh button after a purchase. Billing and device management open in your browser, which may ask you to sign in separately.
+Already have profiles? Open **Settings → KAGO account**. The app checks for new subscriptions and reissued links on sign-in, on startup and every 20 minutes while running. Use the refresh button after a purchase. Billing opens in your browser, which may ask you to sign in separately.
+
+On a subscription card, open **Devices** to free a slot, then choose **Retry setup** if the device limit blocked you. **Renew** opens that subscription in the cabinet. **Support** opens a chat about that plan.
 
 Open **Settings → Support chat** or tap the headset on the account screen. You can chat as a guest or use your KAGO account. **Talk to a person** fills in an editable message. Press **Send** to request an operator.
 

@@ -37,6 +37,11 @@ class KagoState {
   final bool signedIn;
   final CabinetAccount? account;
   final CabinetError? error;
+
+  KagoPlan? plan(PlanRef key) {
+    if (!signedIn || account?.id != key.user) return null;
+    return account?.plans.where((item) => item.id == key.id).firstOrNull;
+  }
 }
 
 String _digest(String url) => sha256.convert(utf8.encode(url)).toString();
@@ -107,11 +112,13 @@ class KagoController extends Notifier<KagoState> {
     }
   }
 
-  // A support ticket may rotate the same refresh cookies as an account sync.
-  // Keep chat failures local to the conversation.
-  Future<String> supportIdentity({
+  // Device and support requests can rotate the same cookies as account sync.
+  // Check ownership again after waiting for a pending sync or sign-out.
+  Future<T> _withSession<T>({
     required bool signedIn,
     required int? user,
+    PlanRef? plan,
+    required Future<T> Function() work,
   }) async {
     while (_operation != null) {
       await _operation!.future;
@@ -119,17 +126,45 @@ class KagoController extends Notifier<KagoState> {
     if (!ref.mounted ||
         _resetting ||
         state.signedIn != signedIn ||
-        state.account?.id != user) {
+        state.account?.id != user ||
+        (plan != null && state.plan(plan) == null)) {
       throw CabinetError.expired;
     }
     _operation = Completer<void>();
     try {
-      return await (signedIn ? _api.supportTicket() : _api.guestConversation());
+      return await work();
     } finally {
       _operation!.complete();
       _operation = null;
     }
   }
+
+  Future<String> supportIdentity({
+    required bool signedIn,
+    required int? user,
+    PlanRef? plan,
+  }) => _withSession(
+    signedIn: signedIn,
+    user: user,
+    plan: plan,
+    work: () => signedIn
+        ? _api.supportTicket(subscriptionId: plan?.id)
+        : _api.guestConversation(),
+  );
+
+  Future<List<KagoDevice>> devices(PlanRef plan) => _withSession(
+    signedIn: true,
+    user: plan.user,
+    plan: plan,
+    work: () => _api.devices(plan.id),
+  );
+
+  Future<void> removeDevice(PlanRef plan, KagoDevice device) => _withSession(
+    signedIn: true,
+    user: plan.user,
+    plan: plan,
+    work: () => _api.removeDevice(plan.id, device),
+  );
 
   Future<void> restore() => _run(() async {
     await _api.restore();
@@ -137,6 +172,11 @@ class KagoController extends Notifier<KagoState> {
   });
 
   Future<void> refresh() => _run(_sync);
+
+  Future<void> retryPlan(PlanRef plan) => _run(() async {
+    if (state.plan(plan) == null) return;
+    await _sync(retryBlocked: plan);
+  });
 
   /// Data reset deletes the profiles itself. Let any credential rotation
   /// finish before clearing storage so it cannot restore a session on exit.
@@ -169,7 +209,7 @@ class KagoController extends Notifier<KagoState> {
     if (await _api.check(challenge, locale, current)) await _sync();
   });
 
-  Future<void> _sync() async {
+  Future<void> _sync({PlanRef? retryBlocked}) async {
     final account = await _api.account();
     state = KagoState(busy: true, signedIn: true, account: account);
     await _api.write(_ownerKey, account.id.toString());
@@ -184,7 +224,18 @@ class KagoController extends Notifier<KagoState> {
       }
       final profiles = ref.read(profilesProvider);
       final existing = profileForPlan(profiles, plan);
-      if (existing != null) continue;
+      if (existing != null) {
+        if (retryBlocked?.user == account.id &&
+            retryBlocked?.id == plan.id &&
+            existing.headers.deviceLimitReached) {
+          try {
+            await actions.updateProfile(existing);
+          } catch (_) {
+            failed = true;
+          }
+        }
+        continue;
+      }
       final previous = _owned(profiles, bindings[plan.id]);
       try {
         final profile = await actions.importAccountProfile(

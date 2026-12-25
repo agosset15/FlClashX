@@ -23,12 +23,39 @@ enum CabinetError implements Exception {
 typedef Json = Map<String, dynamic>;
 typedef SignInMethods = ({bool email, bool telegram});
 typedef BotChallenge = ({String token, Uri url, DateTime expires});
+typedef PlanRef = ({int user, int id});
+
+class KagoDevice {
+  KagoDevice.fromJson(Json data)
+    : _id = data['hwid'] as String,
+      name = data['name'] as String?,
+      model = data['device_model'] as String?,
+      platform = data['platform'] as String?,
+      app = data['app'] as String?,
+      added = DateTime.tryParse(
+        data['created_at'] as String? ?? '',
+      )?.toLocal() {
+    if (_id.trim().isEmpty || _id == '.' || _id == '..') {
+      throw CabinetError.unavailable;
+    }
+  }
+
+  final String _id;
+  final String? name;
+  final String? model;
+  final String? platform;
+  final String? app;
+  final DateTime? added;
+
+  bool matches(String? localId) => _id == localId;
+}
 
 class KagoPlan {
   KagoPlan.fromJson(Json json)
     : id = json['id'] as int,
       name = json['plan_name'] as String,
       status = json['status'] as String,
+      trial = json['is_trial'] == true,
       expires = DateTime.parse(json['expire_at'] as String),
       devices = json['effective_device_limit'] as int,
       usedBytes = json['used_traffic'] as int?,
@@ -38,6 +65,7 @@ class KagoPlan {
   final int id;
   final String name;
   final String status;
+  final bool trial;
   final DateTime expires;
   final int devices;
   final int? usedBytes;
@@ -45,6 +73,11 @@ class KagoPlan {
   final String url;
 
   bool get active => status == 'ACTIVE' && expires.isAfter(DateTime.now());
+
+  bool get unlimitedTime => expires.toUtc().year >= 2099;
+  bool get canRenew =>
+      !unlimitedTime && const {'ACTIVE', 'EXPIRED', 'LIMITED'}.contains(status);
+  String get renewalUrl => '$cabinetUrl/?sub=$id&renew=1';
 
   bool get validLink {
     final uri = Uri.tryParse(url);
@@ -112,6 +145,7 @@ class CabinetApi {
   Future<Response<dynamic>> _send(
     String path, {
     Json? body,
+    String? method,
     bool authorized = false,
     bool sessionCookies = false,
   }) async {
@@ -121,7 +155,7 @@ class CabinetApi {
         '$cabinetUrl/api/$path',
         data: body,
         options: Options(
-          method: body == null ? 'GET' : 'POST',
+          method: method ?? (body == null ? 'GET' : 'POST'),
           followRedirects: false,
           validateStatus: (_) => true,
           headers: {
@@ -248,15 +282,40 @@ class CabinetApi {
     await _accept(response, response.data as Json);
   }
 
-  Future<Json> _authorized(String path, {Json? body}) async {
+  Future<Response<dynamic>> _authorizedRequest(
+    String path, {
+    Json? body,
+    String? method,
+  }) async {
+    if (!signedIn) throw CabinetError.expired;
+    Future<Response<dynamic>> send() =>
+        _send(path, authorized: true, body: body, method: method);
     if (_access == null) await _refresh();
     try {
-      return (await _send(path, authorized: true, body: body)).data as Json;
+      return await send();
     } on CabinetError catch (error) {
       if (error != CabinetError.expired) rethrow;
       await _refresh();
-      return (await _send(path, authorized: true, body: body)).data as Json;
+      return send();
     }
+  }
+
+  Future<Json> _authorized(String path, {Json? body}) async =>
+      (await _authorizedRequest(path, body: body)).data as Json;
+
+  Future<List<KagoDevice>> devices(int plan) async {
+    final data = await _authorized('subscriptions/me/$plan/devices');
+    return [
+      for (final item in data['items'] as List)
+        KagoDevice.fromJson(item as Json),
+    ];
+  }
+
+  Future<void> removeDevice(int plan, KagoDevice device) async {
+    await _authorizedRequest(
+      'subscriptions/me/$plan/devices/${Uri.encodeComponent(device._id)}',
+      method: 'DELETE',
+    );
   }
 
   Future<CabinetAccount> account() async {
@@ -272,9 +331,11 @@ class CabinetApi {
     );
   }
 
-  Future<String> supportTicket() async {
-    if (!signedIn) throw CabinetError.expired;
-    final data = await _authorized('support/intergram/session', body: {});
+  Future<String> supportTicket({int? subscriptionId}) async {
+    final data = await _authorized(
+      'support/intergram/session',
+      body: {'subscription_id': ?subscriptionId},
+    );
     final ticket = data['ticket'];
     if (ticket is! String || ticket.isEmpty) throw CabinetError.unavailable;
     return ticket;

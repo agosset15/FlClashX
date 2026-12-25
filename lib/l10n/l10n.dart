@@ -55,6 +55,91 @@ class AppLocalizations {
     return Localizations.of<AppLocalizations>(context, AppLocalizations);
   }
 
+  /// `Devices`
+  String get kagoDeviceList {
+    return Intl.message('Devices', name: 'kagoDeviceList', desc: '', args: []);
+  }
+
+  /// `No devices are registered on this plan yet.`
+  String get kagoDeviceEmpty {
+    return Intl.message(
+      'No devices are registered on this plan yet.',
+      name: 'kagoDeviceEmpty',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `This device`
+  String get kagoThisDevice {
+    return Intl.message(
+      'This device',
+      name: 'kagoThisDevice',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Added {date}`
+  String kagoAdded(Object date) {
+    return Intl.message(
+      'Added $date',
+      name: 'kagoAdded',
+      desc: '',
+      args: [date],
+    );
+  }
+
+  /// `Remove device`
+  String get kagoRemoveDevice {
+    return Intl.message(
+      'Remove device',
+      name: 'kagoRemoveDevice',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Remove {device} from {plan}? This frees a slot. The device can register again if it still has the subscription link.`
+  String kagoRemoveHint(Object device, Object plan) {
+    return Intl.message(
+      'Remove $device from $plan? This frees a slot. The device can register again if it still has the subscription link.',
+      name: 'kagoRemoveHint',
+      desc: '',
+      args: [device, plan],
+    );
+  }
+
+  /// `Device removed`
+  String get kagoDeviceRemoved {
+    return Intl.message(
+      'Device removed',
+      name: 'kagoDeviceRemoved',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Retry setup`
+  String get kagoRetrySetup {
+    return Intl.message(
+      'Retry setup',
+      name: 'kagoRetrySetup',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Trial subscription`
+  String get kagoTrialPlan {
+    return Intl.message(
+      'Trial subscription',
+      name: 'kagoTrialPlan',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `Support chat`
   String get kagoChat {
     return Intl.message('Support chat', name: 'kagoChat', desc: '', args: []);

@@ -1,4 +1,13 @@
 {
+  "kagoDeviceList": "デバイス",
+  "kagoDeviceEmpty": "このプランにはまだデバイスが登録されていません。",
+  "kagoThisDevice": "このデバイス",
+  "kagoAdded": "{date} に登録",
+  "kagoRemoveDevice": "デバイスを削除",
+  "kagoRemoveHint": "{plan} から {device} を削除しますか？空きが1台分増えます。サブスクリプションリンクが残っていれば再登録できます。",
+  "kagoDeviceRemoved": "デバイスを削除しました",
+  "kagoRetrySetup": "設定を再試行",
+  "kagoTrialPlan": "トライアル",
   "kagoChat": "サポートチャット",
   "kagoChatGuest": "ゲスト",
   "kagoChatHello": "どのようなご相談ですか？",

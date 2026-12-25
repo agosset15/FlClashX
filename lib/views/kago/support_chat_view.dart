@@ -7,26 +7,41 @@ import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-final supportChatProvider = Provider.autoDispose<SupportChat>((ref) {
+final supportChatProvider = Provider.autoDispose.family<SupportChat, PlanRef?>((
+  ref,
+  plan,
+) {
   final (signedIn, user) = ref.watch(
     kagoProvider.select((s) => (s.signedIn, s.account?.id)),
   );
   final account = ref.read(kagoProvider.notifier);
   final chat = SupportChat(
     signedIn: signedIn,
-    identity: () => account.supportIdentity(signedIn: signedIn, user: user),
+    identity: () =>
+        account.supportIdentity(signedIn: signedIn, user: user, plan: plan),
   );
   ref.onDispose(chat.dispose);
   return chat..connect();
 });
 
 class SupportChatView extends ConsumerWidget {
-  const SupportChatView({super.key});
+  const SupportChatView({super.key, this.plan});
+  final PlanRef? plan;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final chat = ref.watch(supportChatProvider);
     final l = context.appLocalizations;
+    final selected = plan;
+    final name = selected == null
+        ? null
+        : ref.watch(kagoProvider.select((state) => state.plan(selected)?.name));
+    if (selected != null && name == null) {
+      return CommonScaffold(
+        title: l.kagoChat,
+        body: Center(child: Text(l.kagoInactive)),
+      );
+    }
+    final chat = ref.watch(supportChatProvider(selected));
     return CommonScaffold(
       title: l.kagoChat,
       resizeToAvoidBottomInset: true,
@@ -46,7 +61,11 @@ class SupportChatView extends ConsumerWidget {
           child: Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 680),
-              child: _Conversation(key: ObjectKey(chat), chat: chat),
+              child: _Conversation(
+                key: ObjectKey(chat),
+                chat: chat,
+                planName: name,
+              ),
             ),
           ),
         ),
@@ -56,8 +75,9 @@ class SupportChatView extends ConsumerWidget {
 }
 
 class _Conversation extends StatefulWidget {
-  const _Conversation({super.key, required this.chat});
+  const _Conversation({super.key, required this.chat, this.planName});
   final SupportChat chat;
+  final String? planName;
 
   @override
   State<_Conversation> createState() => _ConversationState();
@@ -122,7 +142,7 @@ class _ConversationState extends State<_Conversation> {
                     child: Semantics(
                       liveRegion: true,
                       child: Text(
-                        '${chat.signedIn ? l.kagoAccount : l.kagoChatGuest} · $status',
+                        '${widget.planName ?? (chat.signedIn ? l.kagoAccount : l.kagoChatGuest)} · $status',
                         style: AppTextStyle.footnote
                             .of(context)
                             .copyWith(

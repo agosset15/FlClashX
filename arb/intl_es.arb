@@ -1,4 +1,13 @@
 {
+  "kagoDeviceList": "Dispositivos",
+  "kagoDeviceEmpty": "Aún no hay dispositivos registrados en este plan.",
+  "kagoThisDevice": "Este dispositivo",
+  "kagoAdded": "Añadido el {date}",
+  "kagoRemoveDevice": "Eliminar dispositivo",
+  "kagoRemoveHint": "¿Eliminar {device} de {plan}? Se liberará una plaza. El dispositivo podrá registrarse de nuevo si conserva el enlace de suscripción.",
+  "kagoDeviceRemoved": "Dispositivo eliminado",
+  "kagoRetrySetup": "Reintentar configuración",
+  "kagoTrialPlan": "Suscripción de prueba",
   "kagoChat": "Chat de soporte",
   "kagoChatGuest": "Invitado",
   "kagoChatHello": "¿Cómo podemos ayudarte?",

@@ -11,6 +11,13 @@ The Flutter client talks to the public cabinet at `https://my.usekago.net/api`. 
 - The app reuses exact URL matches. For a reissued key, it updates the profile previously created for that account and subscription ID only if its URL still matches the saved fingerprint. An edited URL is treated as a separate user profile. The app keeps existing profiles on sync errors and session expiry. Explicit sign-out removes unchanged, automatically added profiles.
 - Subscription URLs and configurations have the same storage and backup behavior as manually imported profiles. Never attach raw backups, cookies, Telegram challenges or email codes to support tickets.
 
+## Subscription actions
+
+- **Devices** reads `GET /subscriptions/me/{id}/devices` on demand. A matching local identifier marks this device. The app keeps the identifiers out of the list and support chat. Removing another device requires confirmation, then uses `DELETE /subscriptions/me/{id}/devices/{hwid}` and reloads the list. A device with a valid subscription link can register again.
+- If device limits blocked setup, free a slot, return to the plan and choose **Retry setup**. This retries even when a profile with the same URL already exists.
+- **Renew** opens `/?sub={id}&renew=1` in the cabinet. The cabinet decides which plans can be renewed or changed. Payments stay in the browser and the client refreshes when you return.
+- **Support** starts a chat with the plan name visible. Only the subscription ID is added to the ticket request. The app checks the signed-in account and subscription before making device or support requests.
+
 ## In-app support
 
 Tap the headset on the KAGO account screen or choose **Settings → Support chat**. The header shows the chat identity and connection status. **Talk to a person** prepares an editable request. Press **Send** to deliver it. If chat is unavailable, the external link opens Telegram support separately.
@@ -30,7 +37,7 @@ Both endpoints use Socket.IO text events over Engine.IO v4 polling at `/intergra
 
 ## Suggested next steps
 
-1. **Device controls in the app.** When the device limit is reached, show the names and platforms returned by the cabinet. Let the customer remove a selected device after confirmation, then retry the download.
+1. **Device names.** Let customers rename devices so two phones of the same model are easier to tell apart.
 2. **Connection help.** Offer a short check of account availability, configuration validity and tunnel status. Let the user review a redacted report before sharing anything with support.
 3. **Renewal and usage warnings.** Reuse the existing expiry reminders. Take users to the affected plan and display quota warnings only for metered traffic.
 4. **Private backups.** Offer an option to exclude account profiles from backups and fetch them again after sign-in on a new device.

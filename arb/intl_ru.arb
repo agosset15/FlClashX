@@ -1,4 +1,13 @@
 {
+  "kagoDeviceList": "Устройства",
+  "kagoDeviceEmpty": "К этой подписке пока не подключены устройства.",
+  "kagoThisDevice": "Это устройство",
+  "kagoAdded": "Добавлено {date}",
+  "kagoRemoveDevice": "Удалить устройство",
+  "kagoRemoveHint": "Удалить «{device}» из подписки «{plan}»? Освободится одно место. Если на устройстве осталась ссылка на подписку, оно сможет подключиться снова.",
+  "kagoDeviceRemoved": "Устройство удалено",
+  "kagoRetrySetup": "Повторить настройку",
+  "kagoTrialPlan": "Пробная подписка",
   "kagoChat": "Чат поддержки",
   "kagoChatGuest": "Гость",
   "kagoChatHello": "Чем можем помочь?",

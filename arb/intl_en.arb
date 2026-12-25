@@ -1,4 +1,13 @@
 {
+  "kagoDeviceList": "Devices",
+  "kagoDeviceEmpty": "No devices are registered on this plan yet.",
+  "kagoThisDevice": "This device",
+  "kagoAdded": "Added {date}",
+  "kagoRemoveDevice": "Remove device",
+  "kagoRemoveHint": "Remove {device} from {plan}? This frees a slot. The device can register again if it still has the subscription link.",
+  "kagoDeviceRemoved": "Device removed",
+  "kagoRetrySetup": "Retry setup",
+  "kagoTrialPlan": "Trial subscription",
   "kagoChat": "Support chat",
   "kagoChatGuest": "Guest",
   "kagoChatHello": "How can we help?",
