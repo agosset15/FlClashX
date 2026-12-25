@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.5.15 (2026-12-26)
+
+**Features**
+
+- **Downloads** Installer filenames now start with KAGO. The app downloads updates from s.kago.pro. (1c5d015)
+- **Telegram sign-in** If Telegram is blocked, tap Connect for free on the sign-in screen. The temporary VPN routes only Telegram traffic and disconnects when you sign in. (4186bba)
+
 ## v0.5.14 (2026-12-25)
 
 **Features**
