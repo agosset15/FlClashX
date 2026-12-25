@@ -77,32 +77,32 @@ void main() {
     final seed = await keyPair.extractPrivateKeyBytes();
     final publicKey = base64.encode((await keyPair.extractPublicKey()).bytes);
     final payload = utf8.encode('dmg bytes');
-    File('${dist.path}/FlClashX-macos-arm64.dmg').writeAsBytesSync(payload);
-    File('${dist.path}/FlClashX-android-universal.apk').writeAsStringSync('a');
-    File('${dist.path}/FlClashX-macos-arm64.dmg.sha256').writeAsStringSync('x');
+    File('${dist.path}/KAGO-macos-arm64.dmg').writeAsBytesSync(payload);
+    File('${dist.path}/KAGO-android-universal.apk').writeAsStringSync('a');
+    File('${dist.path}/KAGO-macos-arm64.dmg.sha256').writeAsStringSync('x');
     File('${dist.path}/manifest.json').writeAsStringSync('{}');
 
     final signed = await buildSignedManifest(
       version: 'v0.5.1',
       files: releaseFiles([dist.path]),
-      baseUrl: 'https://github.com/flclashx/FlClashX/releases/download/v0.5.1/',
+      baseUrl: 'https://s.kago.pro/app/v0.5.1/',
       seed: seed,
     );
     expect(signed.publicKey, publicKey);
     final manifest = jsonDecode(jsonEncode(signed.manifest));
     expect(manifest['assets'], [
       {
-        'name': 'FlClashX-android-universal.apk',
+        'name': 'KAGO-android-universal.apk',
         'url':
-            'https://github.com/flclashx/FlClashX/releases/download/v0.5.1/'
-            'FlClashX-android-universal.apk',
+            'https://s.kago.pro/app/v0.5.1/'
+            'KAGO-android-universal.apk',
         'sha256': sha256.convert(utf8.encode('a')).toString(),
       },
       {
-        'name': 'FlClashX-macos-arm64.dmg',
+        'name': 'KAGO-macos-arm64.dmg',
         'url':
-            'https://github.com/flclashx/FlClashX/releases/download/v0.5.1/'
-            'FlClashX-macos-arm64.dmg',
+            'https://s.kago.pro/app/v0.5.1/'
+            'KAGO-macos-arm64.dmg',
         'sha256': sha256.convert(payload).toString(),
       },
     ]);

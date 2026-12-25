@@ -31,7 +31,6 @@ class _Scripted extends UpdateController {
         release: const {'tag_name': 'v0.5.1'},
         platform: _Platform(kind),
         downloader: UpdateDownloader(root: () async => Directory.systemTemp),
-        repository: 'flclashx/FlClashX',
         pre: false,
         installBlocker: () => null,
       );

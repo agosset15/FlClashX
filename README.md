@@ -10,6 +10,9 @@
 [![Last Version](https://img.shields.io/github/release/agosset15/FlClashX/all.svg?style=flat-square)](https://github.com/agosset15/FlClashX/releases/)
 [![License](https://img.shields.io/github/license/agosset15/FlClashX?style=flat-square)](LICENSE)
 
+> **[Скачать KAGO для Android, Windows, macOS и Linux](https://github.com/agosset15/FlClashX/releases/latest)**<br>
+> Имена установочных файлов начинаются с `KAGO-`. Если старая версия ищет файл `FlClashX-`, один раз установите обновление вручную поверх текущей версии.
+
 [Личный кабинет](https://my.usekago.net) · [Бот в Telegram](https://t.me/KAGO_app) · [Поддержка](https://t.me/KaGoHelp)
 
 KAGO VPN — приложение с открытым исходным кодом на основе FlClashX, [FlClash](https://github.com/chen08209/FlClash) и Mihomo. Войдите через Telegram или введите шестизначный код из письма. Активные подписки добавятся автоматически. Нажмите **Подключиться** на карточке нужной подписки.
@@ -123,7 +126,9 @@ sudo dnf install libayatana-appindicator-gtk3     # Fedora
 
 ## Скачать
 
-Сборки лежат в [GitHub Releases](https://github.com/agosset15/FlClashX/releases).
+По умолчанию KAGO проверяет версию в [GitHub Releases](https://github.com/agosset15/FlClashX/releases) и скачивает установочный файл и его контрольную сумму `.sha256` из S3.
+
+Для Android адрес имеет вид `https://s.kago.pro/app/<version>/KAGO-android-<abi>.apk`. Вместо `<version>` укажите полный тег с буквой `v`, например `v0.5.15`. Если не знаете архитектуру устройства, выберите `KAGO-android-universal.apk`.
 
 | Платформа | Пакеты |
 | --- | --- |
@@ -146,6 +151,8 @@ dart setup.dart android   # или windows, macos, linux
 ```
 
 Пакеты появятся в `dist/`. Ядро на Go и библиотеки на Rust собираются вместе с Flutter-сборкой.
+
+Для публикации обновлений укажите в GitHub Actions префикс `S3_PREFIX`, доступный по адресу `https://s.kago.pro/app/` (например, `s3://bucket/app`). В процессе сборки к нему добавляется тег релиза.
 
 | Платформа | Дополнительно |
 | --- | --- |

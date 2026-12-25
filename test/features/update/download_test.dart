@@ -9,7 +9,7 @@ import 'package:fl_clash/features/update/asset.dart';
 import 'package:fl_clash/features/update/download.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-const _name = 'FlClashX-macos-arm64.dmg';
+const _name = 'KAGO-macos-arm64.dmg';
 const _base = 'https://github.com/flclashx/FlClashX/releases/download/v0.5.1';
 const _cdn = 'https://release-assets.githubusercontent.com/blob';
 
@@ -94,7 +94,7 @@ void main() {
         adapter,
       ).download(_asset(size: 3000), onProgress: (r, _) => progress.add(r));
       expect(await file.readAsBytes(), payload);
-      expect(file.path, endsWith('/$_name'));
+      expect(file.uri.pathSegments.last, _name);
       expect(file.path, startsWith(root.path));
       expect(progress.last, 3000);
       expect(adapter.requested, ['$_base/$_name', '$_cdn?sig=1']);
@@ -253,7 +253,7 @@ void main() {
 
       final left = [
         for (final entity in await leftovers())
-          if (entity is File) entity.path.substring(root.path.length + 1),
+          if (entity is File) entity.uri.path.substring(root.uri.path.length),
       ];
       expect(left, ['0.5.2/$_name']);
     },

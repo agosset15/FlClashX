@@ -28,25 +28,24 @@ Matcher _fails(UpdateErrorKind kind) =>
 void main() {
   group('selectUpdateAsset', () {
     const allAssets = [
-      'FlClashX-android-arm64-v8a.apk',
-      'FlClashX-android-armeabi-v7a.apk',
-      'FlClashX-android-universal.apk',
-      'FlClashX-windows-amd64-setup.exe',
-      'FlClashX-windows-amd64.zip',
-      'FlClashX-windows-arm64-setup.exe',
-      'FlClashX-macos-amd64.dmg',
-      'FlClashX-macos-arm64.dmg',
-      'FlClashX-linux-amd64.AppImage',
-      'FlClashX-linux-amd64.deb',
-      'FlClashX-linux-amd64.rpm',
-      'FlClashX-linux-arm64.deb',
+      'KAGO-android-arm64-v8a.apk',
+      'KAGO-android-armeabi-v7a.apk',
+      'KAGO-android-universal.apk',
+      'KAGO-windows-amd64-setup.exe',
+      'KAGO-windows-amd64.zip',
+      'KAGO-windows-arm64-setup.exe',
+      'KAGO-macos-amd64.dmg',
+      'KAGO-macos-arm64.dmg',
+      'KAGO-linux-amd64.AppImage',
+      'KAGO-linux-amd64.deb',
+      'KAGO-linux-amd64.rpm',
+      'KAGO-linux-arm64.deb',
     ];
 
     String select(UpdateTarget target, {List<String> names = allAssets}) =>
         selectUpdateAsset(
           _release(names, prerelease: false),
           target,
-          repository: _repository,
           pre: false,
         ).name;
 
@@ -59,7 +58,7 @@ void main() {
       );
       expect(
         select(UpdateTarget(UpdateInstallKind.android, archs)),
-        'FlClashX-android-arm64-v8a.apk',
+        'KAGO-android-arm64-v8a.apk',
       );
     });
 
@@ -68,30 +67,30 @@ void main() {
         select(
           UpdateTarget(UpdateInstallKind.android, androidUpdateArchs(['x86'])),
         ),
-        'FlClashX-android-universal.apk',
+        'KAGO-android-universal.apk',
       );
     });
 
     test('picks the desktop package for the install type and arch', () {
       expect(
         select(const UpdateTarget(UpdateInstallKind.windows, ['arm64'])),
-        'FlClashX-windows-arm64-setup.exe',
+        'KAGO-windows-arm64-setup.exe',
       );
       expect(
         select(const UpdateTarget(UpdateInstallKind.macos, ['amd64'])),
-        'FlClashX-macos-amd64.dmg',
+        'KAGO-macos-amd64.dmg',
       );
       expect(
         select(const UpdateTarget(UpdateInstallKind.appImage, ['amd64'])),
-        'FlClashX-linux-amd64.AppImage',
+        'KAGO-linux-amd64.AppImage',
       );
       expect(
         select(const UpdateTarget(UpdateInstallKind.deb, ['arm64'])),
-        'FlClashX-linux-arm64.deb',
+        'KAGO-linux-arm64.deb',
       );
       expect(
         select(const UpdateTarget(UpdateInstallKind.rpm, ['amd64'])),
-        'FlClashX-linux-amd64.rpm',
+        'KAGO-linux-amd64.rpm',
       );
     });
 
@@ -114,39 +113,32 @@ void main() {
 
     test('holds a release to the channel the app runs on', () {
       final pre = _release(
-        ['FlClashX-macos-arm64.dmg'],
+        ['KAGO-macos-arm64.dmg'],
         tag: 'v0.5.2-pre.1',
         prerelease: true,
       );
       const target = UpdateTarget(UpdateInstallKind.macos, ['arm64']);
       expect(
-        selectUpdateAsset(pre, target, repository: _repository, pre: true).name,
-        'FlClashX-macos-arm64.dmg',
+        selectUpdateAsset(pre, target, pre: true).name,
+        'KAGO-macos-arm64.dmg',
       );
       expect(
-        () =>
-            selectUpdateAsset(pre, target, repository: _repository, pre: false),
+        () => selectUpdateAsset(pre, target, pre: false),
         _fails(UpdateErrorKind.noAsset),
       );
-      final stable = _release(['FlClashX-macos-arm64.dmg'], prerelease: false);
+      final stable = _release(['KAGO-macos-arm64.dmg'], prerelease: false);
       expect(
-        () => selectUpdateAsset(
-          stable,
-          target,
-          repository: _repository,
-          pre: true,
-        ),
+        () => selectUpdateAsset(stable, target, pre: true),
         _fails(UpdateErrorKind.noAsset),
       );
     });
 
     test('rejects a tag that is not a version', () {
-      final release = _release(['FlClashX-macos-arm64.dmg'], tag: 'v1/../x');
+      final release = _release(['KAGO-macos-arm64.dmg'], tag: 'v1/../x');
       expect(
         () => selectUpdateAsset(
           release,
           const UpdateTarget(UpdateInstallKind.macos, ['arm64']),
-          repository: _repository,
           pre: false,
         ),
         _fails(UpdateErrorKind.noAsset),
@@ -156,13 +148,12 @@ void main() {
     test('requires a published checksum', () {
       final release = {
         'tag_name': 'v0.5.1',
-        'assets': [_asset('FlClashX-macos-arm64.dmg')],
+        'assets': [_asset('KAGO-macos-arm64.dmg')],
       };
       expect(
         () => selectUpdateAsset(
           release,
           const UpdateTarget(UpdateInstallKind.macos, ['arm64']),
-          repository: _repository,
           pre: false,
         ),
         _fails(UpdateErrorKind.noChecksum),
@@ -171,9 +162,8 @@ void main() {
 
     test('caps the size at the release figure and the ceiling', () {
       final asset = selectUpdateAsset(
-        _release(['FlClashX-macos-arm64.dmg']),
+        _release(['KAGO-macos-arm64.dmg']),
         const UpdateTarget(UpdateInstallKind.macos, ['arm64']),
-        repository: _repository,
         pre: false,
       );
       expect(asset.size, 1000);
@@ -181,54 +171,65 @@ void main() {
       final huge = {
         'tag_name': 'v0.5.1',
         'assets': [
-          _asset('FlClashX-macos-arm64.dmg', size: updateSizeCeiling + 1),
-          _asset('FlClashX-macos-arm64.dmg.sha256'),
+          _asset('KAGO-macos-arm64.dmg', size: updateSizeCeiling + 1),
+          _asset('KAGO-macos-arm64.dmg.sha256'),
         ],
       };
       expect(
         () => selectUpdateAsset(
           huge,
           const UpdateTarget(UpdateInstallKind.macos, ['arm64']),
-          repository: _repository,
           pre: false,
         ),
         _fails(UpdateErrorKind.tooLarge),
       );
     });
 
-    test('refuses an asset URL off the allowlist', () {
+    test('pins the APK and checksum to S3 regardless of release URLs', () {
+      const name = 'KAGO-android-arm64-v8a.apk';
       final release = {
         'tag_name': 'v0.5.1',
         'assets': [
-          _asset(
-            'FlClashX-macos-arm64.dmg',
-            url: 'https://evil.example/FlClashX-macos-arm64.dmg',
-          ),
-          _asset('FlClashX-macos-arm64.dmg.sha256'),
+          _asset(name, url: 'https://evil.example/$name'),
+          _asset('$name.sha256'),
         ],
       };
-      expect(
-        () => selectUpdateAsset(
-          release,
-          const UpdateTarget(UpdateInstallKind.macos, ['arm64']),
-          repository: _repository,
-          pre: false,
+      final asset = selectUpdateAsset(
+        release,
+        UpdateTarget(
+          UpdateInstallKind.android,
+          androidUpdateArchs(['arm64-v8a']),
         ),
-        _fails(UpdateErrorKind.untrustedHost),
+        pre: false,
       );
+      const url = 'https://s.kago.pro/app/v0.5.1/$name';
+      expect(asset.url.toString(), url);
+      expect(asset.checksumUrl.toString(), '$url.sha256');
+      expect(asset.allowedHosts, {'s.kago.pro'});
+    });
+
+    test('retains the prerelease tag for a tag-only APK lookup', () {
+      final asset = selectUpdateAsset(
+        {'tag_name': 'v0.5.2-pre.3'},
+        UpdateTarget(UpdateInstallKind.android, androidUpdateArchs([])),
+        pre: true,
+      );
+      const url =
+          'https://s.kago.pro/app/v0.5.2-pre.3/KAGO-android-universal.apk';
+      expect(asset.url.toString(), url);
+      expect(asset.checksumUrl.toString(), '$url.sha256');
     });
 
     test('builds the URL from the tag when the lookup had no assets', () {
       final asset = selectUpdateAsset(
         {'tag_name': 'v0.5.1'},
         const UpdateTarget(UpdateInstallKind.windows, ['amd64']),
-        repository: _repository,
         pre: false,
       );
       expect(
         asset.url.toString(),
-        'https://github.com/$_repository/releases/download/v0.5.1/'
-        'FlClashX-windows-amd64-setup.exe',
+        'https://s.kago.pro/app/v0.5.1/'
+        'KAGO-windows-amd64-setup.exe',
       );
       expect(asset.checksumUrl!.path, endsWith('setup.exe.sha256'));
       expect(asset.size, isNull);
@@ -252,7 +253,10 @@ void main() {
     );
   });
 
-  test('allowlist takes only HTTPS on the GitHub download hosts', () {
+  test('allowlist takes only HTTPS on the release download hosts', () {
+    expect(isAllowedUpdateUri(Uri.parse('https://s.kago.pro/app/')), isTrue);
+    expect(isAllowedUpdateUri(Uri.parse('http://s.kago.pro/app/')), isFalse);
+    expect(isAllowedUpdateUri(Uri.parse('https://s.kago.pro.evil/')), isFalse);
     expect(isAllowedUpdateUri(Uri.parse('https://github.com/a')), isTrue);
     expect(
       isAllowedUpdateUri(
@@ -274,7 +278,7 @@ void main() {
   group('parseChecksum', () {
     const hash =
         '3dad780109d1524106a07cc6499c7f0fb04f08290b0eb931a5f7bbcf2c153058';
-    const name = 'FlClashX-macos-arm64.dmg';
+    const name = 'KAGO-macos-arm64.dmg';
 
     test('reads the sha256sum line a release publishes', () {
       expect(parseChecksum('$hash  ./$name\n', name), hash);
@@ -313,7 +317,7 @@ void main() {
 
     test('picks the asset for the platform with its inline hash', () {
       final asset = manifestUpdateAsset(
-        manifest('FlClashX-windows-amd64-setup.exe'),
+        manifest('KAGO-windows-amd64-setup.exe'),
         const UpdateTarget(UpdateInstallKind.windows, ['amd64']),
       );
       expect(asset.url.host, 'mirror.example');
@@ -325,7 +329,7 @@ void main() {
     test('a missing asset for the platform fails', () {
       expect(
         () => manifestUpdateAsset(
-          manifest('FlClashX-windows-amd64-setup.exe'),
+          manifest('KAGO-windows-amd64-setup.exe'),
           const UpdateTarget(UpdateInstallKind.macos, ['arm64']),
         ),
         _fails(UpdateErrorKind.noAsset),
@@ -335,10 +339,7 @@ void main() {
     test('a non-https binary url is refused', () {
       expect(
         () => manifestUpdateAsset(
-          manifest(
-            'FlClashX-macos-arm64.dmg',
-            url: 'http://mirror.example/x.dmg',
-          ),
+          manifest('KAGO-macos-arm64.dmg', url: 'http://mirror.example/x.dmg'),
           const UpdateTarget(UpdateInstallKind.macos, ['arm64']),
         ),
         _fails(UpdateErrorKind.untrustedHost),
@@ -349,7 +350,7 @@ void main() {
       for (final bad in ['xyz', 'a' * 63]) {
         expect(
           () => manifestUpdateAsset(
-            manifest('FlClashX-macos-arm64.dmg', sha256: bad),
+            manifest('KAGO-macos-arm64.dmg', sha256: bad),
             const UpdateTarget(UpdateInstallKind.macos, ['arm64']),
           ),
           _fails(UpdateErrorKind.noChecksum),
@@ -360,7 +361,7 @@ void main() {
           'version': 'v0.5.2',
           'assets': [
             {
-              'name': 'FlClashX-macos-arm64.dmg',
+              'name': 'KAGO-macos-arm64.dmg',
               'url': 'https://mirror.example/x.dmg',
             },
           ],

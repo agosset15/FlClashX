@@ -292,10 +292,10 @@ List<int> utf16le(String value) => [
   for (final unit in value.codeUnits) ...[unit & 0xff, unit >> 8],
 ];
 
-/// `FlClashX-<platform>-<arch>` plus the format's extension; the release
+/// `KAGO-<platform>-<arch>` plus the format's extension; the release
 /// templates and the AUR package link these names.
 String artifactName(String platform, String arch, String extension) =>
-    '$_appName-$platform-$arch$extension';
+    '$_displayName-$platform-$arch$extension';
 
 void _showHelp(ArgParser parser) {
   stderr.writeln('Usage: dart setup.dart [platform] [options]');

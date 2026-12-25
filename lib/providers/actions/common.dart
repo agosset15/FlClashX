@@ -255,7 +255,6 @@ class CommonAction extends _$CommonAction {
               release: data,
               platform: platform,
               downloader: downloader,
-              repository: repository,
               pre: globalState.isPre,
               manifest: data['_isManifest'] == true,
               installBlocker: _updateInstallBlocker,

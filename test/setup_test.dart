@@ -144,11 +144,11 @@ hooks:
     test('names artifacts by platform and architecture', () {
       expect(
         setup.artifactName('windows', 'amd64', '-setup.exe'),
-        'FlClashX-windows-amd64-setup.exe',
+        'KAGO-windows-amd64-setup.exe',
       );
       expect(
         setup.artifactName('android', 'arm64-v8a', '.apk'),
-        'FlClashX-android-arm64-v8a.apk',
+        'KAGO-android-arm64-v8a.apk',
       );
     });
 
@@ -235,7 +235,7 @@ hooks:
         arch: 'amd64',
         sourceDir: r'C:\build',
         outputDir: r'C:\dist',
-        outputBaseName: 'FlClashX-windows-amd64-setup',
+        outputBaseName: 'KAGO-windows-amd64-setup',
         rootDir: r'C:\repo',
       );
       expect(script, contains('AppId=ABC'));
@@ -368,7 +368,7 @@ hooks:
         arch: 'amd64',
         sourceDir: r'C:\build',
         outputDir: r'C:\dist',
-        outputBaseName: 'FlClashX-windows-amd64-setup',
+        outputBaseName: 'KAGO-windows-amd64-setup',
         rootDir: r'C:\repo',
         identity: identity,
       );

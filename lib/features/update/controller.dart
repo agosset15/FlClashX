@@ -64,7 +64,6 @@ class UpdateController extends ValueNotifier<UpdateState> {
   final Map<String, dynamic> release;
   final UpdatePlatform platform;
   final UpdateDownloader downloader;
-  final String repository;
   final bool pre;
 
   /// A provider manifest is the authority on its own assets and hash.
@@ -78,7 +77,6 @@ class UpdateController extends ValueNotifier<UpdateState> {
     required this.release,
     required this.platform,
     required this.downloader,
-    required this.repository,
     required this.pre,
     required this.installBlocker,
     this.manifest = false,
@@ -109,12 +107,7 @@ class UpdateController extends ValueNotifier<UpdateState> {
       final slot = updateSlotOf(release['tag_name'] as String? ?? '');
       final asset = manifest
           ? manifestUpdateAsset(release, platform.target)
-          : selectUpdateAsset(
-              release,
-              platform.target,
-              repository: repository,
-              pre: pre,
-            );
+          : selectUpdateAsset(release, platform.target, pre: pre);
       final expected = await downloader.fetchChecksum(
         asset,
         cancelToken: cancelToken,

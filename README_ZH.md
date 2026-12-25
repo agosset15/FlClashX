@@ -10,6 +10,9 @@
 [![Last Version](https://img.shields.io/github/release/agosset15/FlClashX/all.svg?style=flat-square)](https://github.com/agosset15/FlClashX/releases/)
 [![License](https://img.shields.io/github/license/agosset15/FlClashX?style=flat-square)](LICENSE)
 
+> **[下载适用于 Android、Windows、macOS 和 Linux 的 KAGO](https://github.com/agosset15/FlClashX/releases/latest)**<br>
+> 安装包文件名以 `KAGO-` 开头。如果旧版更新程序仍在查找以 `FlClashX-` 开头的文件，请手动覆盖安装一次新版本。
+
 [KAGO 账户](https://my.usekago.net) · [Telegram 机器人](https://t.me/KAGO_app) · [支持](https://t.me/KaGoHelp)
 
 KAGO VPN 是基于 FlClashX、[FlClash](https://github.com/chen08209/FlClash) 和 Mihomo 的开源客户端。通过 Telegram 或邮箱六位验证码登录后，应用会自动添加有效订阅。选择所需套餐，点击**连接**。
@@ -121,7 +124,9 @@ sudo dnf install libayatana-appindicator-gtk3     # Fedora
 
 ## 下载
 
-安装包发布在 [GitHub Releases](https://github.com/agosset15/FlClashX/releases)。
+默认情况下，KAGO 通过 [GitHub Releases](https://github.com/agosset15/FlClashX/releases) 检查新版本，并从 S3 下载安装包和对应的 `.sha256` 校验文件。
+
+Android 安装包地址为 `https://s.kago.pro/app/<version>/KAGO-android-<abi>.apk`。`<version>` 是包含开头字母 `v` 的完整发布标签，例如 `v0.5.15`。如果不确定设备架构，请选择 `KAGO-android-universal.apk`。
 
 | 平台 | 安装包 |
 | --- | --- |
@@ -144,6 +149,8 @@ dart setup.dart android   # 或 windows、macos、linux
 ```
 
 构建产物会出现在 `dist/`。Go 内核和 Rust 库会随 Flutter 构建一起编译。
+
+发布更新时，请在 GitHub Actions 中将 `S3_PREFIX` 设为 `https://s.kago.pro/app/` 对应的 S3 路径（例如 `s3://bucket/app`）。工作流会自动在路径末尾添加发布标签。
 
 | 平台 | 额外需要 |
 | --- | --- |

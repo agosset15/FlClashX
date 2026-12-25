@@ -678,12 +678,12 @@ jobs:
 
       - name: Name the legacy DMG
         if: matrix.legacy
-        run: mv dist/FlClashX-macos-amd64.dmg dist/FlClashX-macos-amd64-legacy.dmg
+        run: mv dist/KAGO-macos-amd64.dmg dist/KAGO-macos-amd64-legacy.dmg
 
       - name: Upload
         uses: actions/upload-artifact@v6
         with:
-          name: artifact-${{ matrix.platform }}${{ matrix.arch && format('-{0}', matrix.arch) }}${{ matrix.legacy && '-legacy' || '' }}
+          name: KAGO-${{ matrix.platform }}${{ matrix.arch && format('-{0}', matrix.arch) }}${{ matrix.legacy && '-legacy' || '' }}
           path: ./dist
           overwrite: true
 
@@ -715,7 +715,7 @@ jobs:
         uses: actions/download-artifact@v7
         with:
           path: ./dist/
-          pattern: artifact-*
+          pattern: KAGO-*
           merge-multiple: true
 
       - name: Setup Flutter
@@ -757,10 +757,10 @@ jobs:
             template=.github/pre_release_template.md
           fi
           edits=(-e "s|flclashx/FlClashX|$GITHUB_REPOSITORY|g; s|VERSION|${TAG#v}|g")
-          if ! compgen -G './dist/FlClashX-macos-*.dmg' > /dev/null; then
+          if ! compgen -G './dist/KAGO-macos-*.dmg' > /dev/null; then
             edits+=(-e '/<!-- macOS downloads start -->/,/<!-- macOS downloads end -->/d')
-          elif [[ ! -f ./dist/FlClashX-macos-amd64-legacy.dmg ]]; then
-            edits+=(-e '/FlClashX-macos-amd64-legacy.dmg/d')
+          elif [[ ! -f ./dist/KAGO-macos-amd64-legacy.dmg ]]; then
+            edits+=(-e '/KAGO-macos-amd64-legacy.dmg/d')
           fi
           sed "${edits[@]}" "$template" >> release.md
 
@@ -782,7 +782,7 @@ jobs:
             exit 0
           fi
           dart run tool/sign_update_manifest.dart --version "$TAG" \
-            --base-url "https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG" \
+            --base-url "https://s.kago.pro/app/$TAG" \
             --out ./dist/manifest.json ./dist
 
       - name: Release
@@ -833,7 +833,7 @@ jobs:
             exit 1
           fi
           if [[ ! "$S3_PREFIX" =~ ^s3://[^/]+(/.*)?$ ]]; then
-            echo "::error::S3_PREFIX must be an S3 URI such as s3://bucket/releases."
+            echo "::error::S3_PREFIX must be an S3 URI such as s3://bucket/app."
             exit 1
           fi
           gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --dir dist
@@ -892,10 +892,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           mkdir -p /tmp/aur-assets
-          gh release download "$GITHUB_REF_NAME" -p "FlClashX-linux-amd64.deb" -D /tmp/aur-assets -R "$GITHUB_REPOSITORY"
-          echo "sha_x86=$(sha256sum /tmp/aur-assets/FlClashX-linux-amd64.deb | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
-          if gh release download "$GITHUB_REF_NAME" -p "FlClashX-linux-arm64.deb" -D /tmp/aur-assets -R "$GITHUB_REPOSITORY" 2>/dev/null; then
-            echo "sha_arm=$(sha256sum /tmp/aur-assets/FlClashX-linux-arm64.deb | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+          gh release download "$GITHUB_REF_NAME" -p "KAGO-linux-amd64.deb" -D /tmp/aur-assets -R "$GITHUB_REPOSITORY"
+          echo "sha_x86=$(sha256sum /tmp/aur-assets/KAGO-linux-amd64.deb | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+          if gh release download "$GITHUB_REF_NAME" -p "KAGO-linux-arm64.deb" -D /tmp/aur-assets -R "$GITHUB_REPOSITORY" 2>/dev/null; then
+            echo "sha_arm=$(sha256sum /tmp/aur-assets/KAGO-linux-arm64.deb | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
             echo "has_arm=true" >> "$GITHUB_OUTPUT"
           else
             echo "has_arm=false" >> "$GITHUB_OUTPUT"

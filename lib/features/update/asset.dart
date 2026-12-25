@@ -3,7 +3,9 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
 
+const _releaseHost = 's.kago.pro';
 const updateHosts = {
+  _releaseHost,
   'github.com',
   'objects.githubusercontent.com',
   'release-assets.githubusercontent.com',
@@ -62,12 +64,12 @@ class UpdateTarget {
   bool get downloads => archs.isNotEmpty && assetName(archs.first) != null;
 
   String? assetName(String arch) => switch (kind) {
-    UpdateInstallKind.android => 'FlClashX-android-$arch.apk',
-    UpdateInstallKind.windows => 'FlClashX-windows-$arch-setup.exe',
-    UpdateInstallKind.macos => 'FlClashX-macos-$arch.dmg',
-    UpdateInstallKind.appImage => 'FlClashX-linux-$arch.AppImage',
-    UpdateInstallKind.deb => 'FlClashX-linux-$arch.deb',
-    UpdateInstallKind.rpm => 'FlClashX-linux-$arch.rpm',
+    UpdateInstallKind.android => 'KAGO-android-$arch.apk',
+    UpdateInstallKind.windows => 'KAGO-windows-$arch-setup.exe',
+    UpdateInstallKind.macos => 'KAGO-macos-$arch.dmg',
+    UpdateInstallKind.appImage => 'KAGO-linux-$arch.AppImage',
+    UpdateInstallKind.deb => 'KAGO-linux-$arch.deb',
+    UpdateInstallKind.rpm => 'KAGO-linux-$arch.rpm',
     UpdateInstallKind.packageManager || UpdateInstallKind.unsupported => null,
   };
 }
@@ -102,6 +104,11 @@ bool isAllowedUpdateUri(Uri uri, {Set<String> hosts = updateHosts}) =>
 
 final _sha256Pattern = RegExp(r'^[0-9a-fA-F]{64}$');
 
+Map<String, Map> _assetsByName(List assets) => {
+  for (final asset in assets)
+    if (asset is Map && asset['name'] is String) asset['name'] as String: asset,
+};
+
 /// A provider manifest's binary may sit on any HTTPS host: its inline hash,
 /// from the signed manifest, vouches for it. The update hosts stay allowed
 /// because a GitHub release download redirects to its asset CDN.
@@ -110,12 +117,10 @@ UpdateAsset manifestUpdateAsset(
   UpdateTarget target,
 ) {
   final listed = manifest['assets'];
-  final assets = <String, Map>{
-    if (listed is List)
-      for (final asset in listed)
-        if (asset is Map && asset['name'] is String)
-          asset['name'] as String: asset,
-  };
+  if (listed is! List) {
+    throw const UpdateException(UpdateErrorKind.noAsset);
+  }
+  final assets = _assetsByName(listed);
   for (final arch in target.archs) {
     final name = target.assetName(arch);
     final asset = name == null ? null : assets[name];
@@ -182,7 +187,6 @@ Uri releasePageOf(Map<String, dynamic> release, {required String repository}) {
 UpdateAsset selectUpdateAsset(
   Map<String, dynamic> release,
   UpdateTarget target, {
-  required String repository,
   required bool pre,
 }) {
   if (!releaseMatchesChannel(release, pre: pre)) {
@@ -190,64 +194,31 @@ UpdateAsset selectUpdateAsset(
   }
   final tag = release['tag_name'] as String;
   final listed = release['assets'];
-  if (listed is! List) {
-    return _assetFromTag(target, repository: repository, tag: tag);
-  }
-  final assets = <String, Map>{
-    for (final asset in listed)
-      if (asset is Map && asset['name'] is String)
-        asset['name'] as String: asset,
-  };
+  // GitHub supplies the inventory when available. The redirect and Atom
+  // fallbacks supply only the tag. Neither decides the download host.
+  final assets = listed is List ? _assetsByName(listed) : null;
   for (final arch in target.archs) {
     final name = target.assetName(arch);
-    final asset = assets[name];
-    if (name == null || asset == null) {
+    if (name == null || (assets != null && !assets.containsKey(name))) {
       continue;
     }
-    final checksum = assets['$name.sha256'];
-    if (checksum == null) {
+    if (assets != null && !assets.containsKey('$name.sha256')) {
       throw UpdateException(UpdateErrorKind.noChecksum, name);
     }
-    final size = asset['size'];
+    final size = assets?[name]?['size'];
     if (size is int && size > updateSizeCeiling) {
       throw UpdateException(UpdateErrorKind.tooLarge, name);
     }
+    final url = Uri.https(_releaseHost, '/app/$tag/$name');
     return UpdateAsset(
       name: name,
-      url: _assetUri(asset, name),
-      checksumUrl: _assetUri(checksum, '$name.sha256'),
+      url: url,
+      checksumUrl: url.replace(path: '${url.path}.sha256'),
       size: size is int && size > 0 ? size : null,
+      allowedHosts: const {_releaseHost},
     );
   }
   throw const UpdateException(UpdateErrorKind.noAsset);
-}
-
-UpdateAsset _assetFromTag(
-  UpdateTarget target, {
-  required String repository,
-  required String tag,
-}) {
-  final name = target.assetName(target.archs.firstOrNull ?? '');
-  if (name == null) {
-    throw const UpdateException(UpdateErrorKind.noAsset);
-  }
-  final base = 'https://github.com/$repository/releases/download/$tag';
-  return UpdateAsset(
-    name: name,
-    url: Uri.parse('$base/$name'),
-    checksumUrl: Uri.parse('$base/$name.sha256'),
-  );
-}
-
-Uri _assetUri(Map asset, String name) {
-  final raw = asset['browser_download_url'];
-  final uri = raw is String ? Uri.tryParse(raw) : null;
-  if (uri == null ||
-      !isAllowedUpdateUri(uri) ||
-      uri.pathSegments.lastOrNull != name) {
-    throw UpdateException(UpdateErrorKind.untrustedHost, '$raw');
-  }
-  return uri;
 }
 
 final _gnuLine = RegExp(r'^([0-9a-fA-F]{64})(?:\s+\*?(.+))?$');

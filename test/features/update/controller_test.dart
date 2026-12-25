@@ -10,8 +10,8 @@ import 'package:fl_clash/features/update/download.dart';
 import 'package:fl_clash/features/update/platform.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-const _name = 'FlClashX-macos-arm64.dmg';
-const _url = 'https://github.com/flclashx/FlClashX/releases/download/v0.5.1';
+const _name = 'KAGO-macos-arm64.dmg';
+const _url = 'https://s.kago.pro/app/v0.5.1';
 final _payload = Uint8List.fromList(List.generate(4096, (i) => i % 256));
 
 class _Adapter implements HttpClientAdapter {
@@ -135,7 +135,6 @@ void main() {
         dio: Dio()..httpClientAdapter = adapter,
         keeping: keeping,
       ),
-      repository: 'flclashx/FlClashX',
       pre: false,
       manifest: manifest,
       installBlocker: () => blocker,
@@ -322,7 +321,7 @@ void main() {
       final update = controller(keeping: keeping.future);
       final first = update.download();
       while ((await files()).isEmpty ||
-          !(await files()).single.path.endsWith('/0.5.1/$_name')) {
+          !(await files()).single.uri.path.endsWith('/0.5.1/$_name')) {
         await pumpEventQueue();
       }
       update.cancel();
@@ -381,7 +380,7 @@ void main() {
     final update = controller();
     await update.download();
     expect(stale.existsSync(), isFalse);
-    expect((await files()).single.path, endsWith('/0.5.1/$_name'));
+    expect((await files()).single.uri.path, endsWith('/0.5.1/$_name'));
     update.dispose();
   });
 
@@ -448,7 +447,6 @@ void main() {
         root: () async => root,
         dio: Dio()..httpClientAdapter = adapter,
       ),
-      repository: 'flclashx/FlClashX',
       pre: false,
       installBlocker: () => null,
     );
