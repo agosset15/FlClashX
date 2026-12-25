@@ -5,15 +5,21 @@ on:
     tags:
       - 'v*'
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Optional stable tag to build and publish from main (e.g. v0.5.13). Leave blank for checks only."
+        required: false
+        type: string
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/v') }}
+  group: ${{ github.workflow }}-${{ inputs.release_tag && format('refs/tags/{0}', inputs.release_tag) || github.ref }}
+  cancel-in-progress: ${{ !inputs.release_tag && !startsWith(github.ref, 'refs/tags/v') }}
 
 env:
+  RELEASE_TAG: ${{ inputs.release_tag || github.ref_name }}
   IS_STABLE: ${{ !contains(github.ref, '-') }}
   # See CI Caches in .agents/commands.md.
-  BRANCH_CACHE: ${{ !startsWith(github.ref, 'refs/tags/') }}
+  BRANCH_CACHE: ${{ !inputs.release_tag && !startsWith(github.ref, 'refs/tags/') }}
   FLUTTER_VERSION: '3.50.2'
   GO_VERSION: '1.27.1'
   # Go 1.27 needs macOS 13, while the app supports macOS 12; 1.26 is the last
@@ -138,11 +144,37 @@ jobs:
       github.repository == 'agosset15/FlClashX' ||
       github.repository == 'flclashx/FlClashX'
     runs-on: ubuntu-24.04
-    permissions: {}
+    permissions:
+      contents: read
     outputs:
       desktop: ${{ steps.targets.outputs.desktop }}
       release: ${{ steps.targets.outputs.release }}
+      release_sha: ${{ steps.pin.outputs.sha }}
     steps:
+      - name: Fetch history for manual release
+        if: inputs.release_tag != ''
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      # The checks run on the dispatch commit. Only workflow changes may
+      # separate it from the release, and packaging uses the tagged SHA.
+      - name: Validate and pin existing stable tag
+        id: pin
+        if: inputs.release_tag != ''
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$GITHUB_REPOSITORY" == 'agosset15/FlClashX' && "$GITHUB_REF" == 'refs/heads/main' ]]
+          [[ "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::Expected a stable vX.Y.Z tag"; exit 1; }
+          sha=$(git rev-parse --verify "refs/tags/$RELEASE_TAG^{commit}")
+          git merge-base --is-ancestor "$sha" "$GITHUB_SHA"
+          git diff --exit-code --stat "$sha" "$GITHUB_SHA" -- . ':(exclude).github/workflows/build.yaml'
+          version=$(awk '/^version:/ {split($2, a, "[+]"); print a[1]}' pubspec.yaml)
+          [[ "v$version" == "$RELEASE_TAG" ]] || { echo "::error::Tag and app version differ"; exit 1; }
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+
       - name: Select build targets
         id: targets
         shell: bash
@@ -180,7 +212,9 @@ jobs:
   desktop:
     name: Desktop ${{ matrix.platform }}
     needs: prepare-builds
-    if: (github.event_name == 'workflow_dispatch' || !github.event.repository.private) && !(github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v'))
+    if: >-
+      (github.event_name == 'workflow_dispatch' || !github.event.repository.private) &&
+      !inputs.release_tag && !(github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v'))
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
@@ -392,7 +426,8 @@ jobs:
     needs: prepare-builds
     if: >-
       (github.repository == 'agosset15/FlClashX' || github.repository == 'flclashx/FlClashX') &&
-      github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+      ((github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')) ||
+       (github.event_name == 'workflow_dispatch' && needs.prepare-builds.outputs.release_sha != ''))
     runs-on: ${{ matrix.os }}
     # The legacy DMG is a best-effort extra; its failure leaves the release to the rest.
     continue-on-error: ${{ matrix.legacy == true }}
@@ -412,6 +447,8 @@ jobs:
 
       - name: Checkout
         uses: actions/checkout@v5
+        with:
+          ref: ${{ needs.prepare-builds.outputs.release_sha || github.sha }}
 
       - name: Setup Android signing
         if: startsWith(matrix.platform,'android')
@@ -653,7 +690,7 @@ jobs:
   upload:
     permissions:
       contents: write
-    needs: [ build, dart, plugins, go, android, rust, windows-helper-test ]
+    needs: [ prepare-builds, build, dart, plugins, go, android, rust, windows-helper-test ]
     # The checks are skipped where the repository is private, so a skipped one
     # passes; one that failed or was cancelled holds the release back.
     if: >-
@@ -666,8 +703,13 @@ jobs:
         uses: actions/checkout@v5
         with:
           fetch-depth: 0
+          ref: ${{ needs.prepare-builds.outputs.release_sha || github.sha }}
 
       - *changelog_history
+
+      - name: Confirm the release tag still matches the build
+        if: inputs.release_tag != ''
+        run: test "$(git rev-parse --verify "refs/tags/$RELEASE_TAG^{commit}")" = "$(git rev-parse HEAD)"
 
       - name: Download
         uses: actions/download-artifact@v7
@@ -694,7 +736,7 @@ jobs:
         shell: bash
         env:
           IS_STABLE: ${{ env.IS_STABLE }}
-          TAG: ${{ github.ref_name }}
+          TAG: ${{ env.RELEASE_TAG }}
         run: |
           target=()
           if [[ "$IS_STABLE" == 'true' ]]; then
@@ -707,7 +749,7 @@ jobs:
       - name: Patch release.md
         shell: bash
         env:
-          TAG: ${{ github.ref_name }}
+          TAG: ${{ env.RELEASE_TAG }}
         run: |
           if [[ "$IS_STABLE" == true ]]; then
             template=.github/release_template.md
@@ -733,7 +775,7 @@ jobs:
         shell: bash
         env:
           FLCLASHX_UPDATE_SIGNING_KEY: ${{ secrets.UPDATE_SIGNING_KEY }}
-          TAG: ${{ github.ref_name }}
+          TAG: ${{ env.RELEASE_TAG }}
         run: |
           if [[ -z "$FLCLASHX_UPDATE_SIGNING_KEY" ]]; then
             echo "::notice::UPDATE_SIGNING_KEY is not set, so the release carries no manifest.json"
@@ -746,6 +788,7 @@ jobs:
       - name: Release
         uses: softprops/action-gh-release@v3
         with:
+          tag_name: ${{ env.RELEASE_TAG }}
           files: ./dist/*
           body_path: './release.md'
           prerelease: ${{ env.IS_STABLE != 'true' }}
@@ -793,8 +836,8 @@ jobs:
             echo "::error::S3_PREFIX must be an S3 URI such as s3://bucket/releases."
             exit 1
           fi
-          gh release download "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --dir dist
-          aws s3 cp ./dist/ "${S3_PREFIX%/}/$GITHUB_REF_NAME/" \
+          gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --dir dist
+          aws s3 cp ./dist/ "${S3_PREFIX%/}/$RELEASE_TAG/" \
             --recursive --no-progress --endpoint-url "$S3_ENDPOINT_URL" --region "$S3_REGION"
 
   aur-publish:
