@@ -1,3 +1,7 @@
+// The loopback server needs a separate VM from Flutter's widget HTTP overrides.
+@TestOn('vm')
+library;
+
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';

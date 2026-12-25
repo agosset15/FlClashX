@@ -1,6 +1,5 @@
 import 'dart:io';
 
-import 'package:path/path.dart' as p;
 import 'package:test/test.dart';
 
 final _plainController = RegExp(r'\bScrollController\(');
@@ -27,10 +26,10 @@ void main() {
     for (final entity in Directory('lib').listSync(recursive: true)) {
       if (entity is! File ||
           !entity.path.endsWith('.dart') ||
-          entity.path.contains('/generated/')) {
+          entity.uri.path.contains('/generated/')) {
         continue;
       }
-      final path = p.relative(entity.path);
+      final path = entity.uri.path;
       if (_allowed.contains(path)) {
         continue;
       }

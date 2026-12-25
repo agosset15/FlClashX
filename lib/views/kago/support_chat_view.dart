@@ -85,7 +85,7 @@ class _Conversation extends StatefulWidget {
 
 class _ConversationState extends State<_Conversation> {
   final _draft = TextEditingController();
-  final _scroll = ScrollController();
+  late final ScrollController _scroll = sheetScrollController(context);
   final _focus = FocusNode();
   late final AppLifecycleListener _lifecycle;
 
