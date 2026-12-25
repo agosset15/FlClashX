@@ -55,6 +55,96 @@ class AppLocalizations {
     return Localizations.of<AppLocalizations>(context, AppLocalizations);
   }
 
+  /// `Support chat`
+  String get kagoChat {
+    return Intl.message('Support chat', name: 'kagoChat', desc: '', args: []);
+  }
+
+  /// `Guest`
+  String get kagoChatGuest {
+    return Intl.message('Guest', name: 'kagoChatGuest', desc: '', args: []);
+  }
+
+  /// `How can we help?`
+  String get kagoChatHello {
+    return Intl.message(
+      'How can we help?',
+      name: 'kagoChatHello',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Describe the problem and what you’ve tried. Keep login codes and subscription links private.`
+  String get kagoChatHint {
+    return Intl.message(
+      'Describe the problem and what you’ve tried. Keep login codes and subscription links private.',
+      name: 'kagoChatHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Message support`
+  String get kagoChatMessage {
+    return Intl.message(
+      'Message support',
+      name: 'kagoChatMessage',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Waiting for a reply…`
+  String get kagoChatWaiting {
+    return Intl.message(
+      'Waiting for a reply…',
+      name: 'kagoChatWaiting',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Talk to a person`
+  String get kagoChatHuman {
+    return Intl.message(
+      'Talk to a person',
+      name: 'kagoChatHuman',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Please call a human operator.`
+  String get kagoChatRequest {
+    return Intl.message(
+      'Please call a human operator.',
+      name: 'kagoChatRequest',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Delivery unconfirmed`
+  String get kagoChatFailed {
+    return Intl.message(
+      'Delivery unconfirmed',
+      name: 'kagoChatFailed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Open support in Telegram`
+  String get kagoChatTelegram {
+    return Intl.message(
+      'Open support in Telegram',
+      name: 'kagoChatTelegram',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `Rule`
   String get rule {
     return Intl.message('Rule', name: 'rule', desc: '', args: []);
@@ -78,6 +168,316 @@ class AppLocalizations {
   /// `Dashboard`
   String get dashboard {
     return Intl.message('Dashboard', name: 'dashboard', desc: '', args: []);
+  }
+
+  /// `KAGO account`
+  String get kagoAccount {
+    return Intl.message(
+      'KAGO account',
+      name: 'kagoAccount',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Sign in`
+  String get kagoLogin {
+    return Intl.message('Sign in', name: 'kagoLogin', desc: '', args: []);
+  }
+
+  /// `Your active subscriptions will be added automatically. Each download shares your device ID and model with the service.`
+  String get kagoIntro {
+    return Intl.message(
+      'Your active subscriptions will be added automatically. Each download shares your device ID and model with the service.',
+      name: 'kagoIntro',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Sign in with Telegram`
+  String get kagoTelegram {
+    return Intl.message(
+      'Sign in with Telegram',
+      name: 'kagoTelegram',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Email address`
+  String get kagoEmail {
+    return Intl.message('Email address', name: 'kagoEmail', desc: '', args: []);
+  }
+
+  /// `Email me a code`
+  String get kagoSend {
+    return Intl.message(
+      'Email me a code',
+      name: 'kagoSend',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Six-digit code`
+  String get kagoCode {
+    return Intl.message('Six-digit code', name: 'kagoCode', desc: '', args: []);
+  }
+
+  /// `Enter the code sent to {email}.`
+  String kagoSent(Object email) {
+    return Intl.message(
+      'Enter the code sent to $email.',
+      name: 'kagoSent',
+      desc: '',
+      args: [email],
+    );
+  }
+
+  /// `Resend code`
+  String get kagoResend {
+    return Intl.message('Resend code', name: 'kagoResend', desc: '', args: []);
+  }
+
+  /// `Confirm in the KAGO bot, then return here.`
+  String get kagoConfirm {
+    return Intl.message(
+      'Confirm in the KAGO bot, then return here.',
+      name: 'kagoConfirm',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `By signing in, you accept the terms and privacy policy.`
+  String get kagoNotice {
+    return Intl.message(
+      'By signing in, you accept the terms and privacy policy.',
+      name: 'kagoNotice',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Terms of use`
+  String get kagoTerms {
+    return Intl.message('Terms of use', name: 'kagoTerms', desc: '', args: []);
+  }
+
+  /// `Privacy policy`
+  String get kagoPrivacy {
+    return Intl.message(
+      'Privacy policy',
+      name: 'kagoPrivacy',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Add a link manually`
+  String get kagoManual {
+    return Intl.message(
+      'Add a link manually',
+      name: 'kagoManual',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Try via Telegram`
+  String get kagoTrial {
+    return Intl.message(
+      'Try via Telegram',
+      name: 'kagoTrial',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `View plans`
+  String get kagoPlans {
+    return Intl.message('View plans', name: 'kagoPlans', desc: '', args: []);
+  }
+
+  /// `Manage subscriptions and devices`
+  String get kagoManage {
+    return Intl.message(
+      'Manage subscriptions and devices',
+      name: 'kagoManage',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `You have no subscriptions yet.`
+  String get kagoEmpty {
+    return Intl.message(
+      'You have no subscriptions yet.',
+      name: 'kagoEmpty',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Active subscription`
+  String get kagoActive {
+    return Intl.message(
+      'Active subscription',
+      name: 'kagoActive',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Subscription unavailable`
+  String get kagoInactive {
+    return Intl.message(
+      'Subscription unavailable',
+      name: 'kagoInactive',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Traffic limit reached`
+  String get kagoLimited {
+    return Intl.message(
+      'Traffic limit reached',
+      name: 'kagoLimited',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Until {date}`
+  String kagoUntil(Object date) {
+    return Intl.message(
+      'Until $date',
+      name: 'kagoUntil',
+      desc: '',
+      args: [date],
+    );
+  }
+
+  /// `Device limit {count}`
+  String kagoDevices(Object count) {
+    return Intl.message(
+      'Device limit $count',
+      name: 'kagoDevices',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `Connect`
+  String get kagoConnect {
+    return Intl.message('Connect', name: 'kagoConnect', desc: '', args: []);
+  }
+
+  /// `Disconnect`
+  String get kagoDisconnect {
+    return Intl.message(
+      'Disconnect',
+      name: 'kagoDisconnect',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Sign out`
+  String get kagoLogout {
+    return Intl.message('Sign out', name: 'kagoLogout', desc: '', args: []);
+  }
+
+  /// `This removes automatically added KAGO profiles from this device and stops any connection using them. Manual profiles stay.`
+  String get kagoLogoutHint {
+    return Intl.message(
+      'This removes automatically added KAGO profiles from this device and stops any connection using them. Manual profiles stay.',
+      name: 'kagoLogoutHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Could not reach KAGO. Check your connection and try again.`
+  String get kagoUnavailable {
+    return Intl.message(
+      'Could not reach KAGO. Check your connection and try again.',
+      name: 'kagoUnavailable',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Invalid or expired code. Check it or request another.`
+  String get kagoCodeError {
+    return Intl.message(
+      'Invalid or expired code. Check it or request another.',
+      name: 'kagoCodeError',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Check your email address or try Telegram.`
+  String get kagoEmailError {
+    return Intl.message(
+      'Check your email address or try Telegram.',
+      name: 'kagoEmailError',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Telegram sign-in ended. Start again.`
+  String get kagoTelegramError {
+    return Intl.message(
+      'Telegram sign-in ended. Start again.',
+      name: 'kagoTelegramError',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Too many requests. Please wait a minute.`
+  String get kagoWait {
+    return Intl.message(
+      'Too many requests. Please wait a minute.',
+      name: 'kagoWait',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Session expired. Sign in again to sync.`
+  String get kagoExpired {
+    return Intl.message(
+      'Session expired. Sign in again to sync.',
+      name: 'kagoExpired',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Could not access secure storage. Unlock your device and try again.`
+  String get kagoStorageError {
+    return Intl.message(
+      'Could not access secure storage. Unlock your device and try again.',
+      name: 'kagoStorageError',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Some subscriptions could not be added. Retry or contact support.`
+  String get kagoImportError {
+    return Intl.message(
+      'Some subscriptions could not be added. Retry or contact support.',
+      name: 'kagoImportError',
+      desc: '',
+      args: [],
+    );
   }
 
   /// `Proxies`
@@ -2636,10 +3036,10 @@ class AppLocalizations {
     );
   }
 
-  /// `The app only manages configurations and routes traffic by rules on your device.\n\nWe sell nothing and provide no proxy servers, nodes, subscriptions or network access. Every server and subscription comes from a third-party provider, and their legality, safety and quality are between you and that provider. The app is not affiliated with such providers and is not responsible for them.`
+  /// `Sign in to KAGO VPN to add your active subscriptions automatically. You can also add a profile manually. Subscription links are saved with your profiles and may be included in backups. Keep them private.`
   String get disclaimerSoftwareContent {
     return Intl.message(
-      'The app only manages configurations and routes traffic by rules on your device.\n\nWe sell nothing and provide no proxy servers, nodes, subscriptions or network access. Every server and subscription comes from a third-party provider, and their legality, safety and quality are between you and that provider. The app is not affiliated with such providers and is not responsible for them.',
+      'Sign in to KAGO VPN to add your active subscriptions automatically. You can also add a profile manually. Subscription links are saved with your profiles and may be included in backups. Keep them private.',
       name: 'disclaimerSoftwareContent',
       desc: '',
       args: [],

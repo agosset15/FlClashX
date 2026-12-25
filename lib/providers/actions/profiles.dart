@@ -292,6 +292,35 @@ class ProfilesAction extends _$ProfilesAction {
   Future<void> updateProfile(Profile profile, {bool showLoading = false}) =>
       _updateProfile(profile, showLoading: showLoading, apply: true);
 
+  /// Publish only a validated download. A reissued key must never fall back
+  /// to the previous key's mirrors or overwrite edits made during the fetch.
+  Future<Profile> importAccountProfile(
+    String url,
+    String label,
+    Profile? previous,
+  ) async {
+    if (previous != null) {
+      await _updateProfile(
+        previous,
+        showLoading: false,
+        apply: true,
+        replacementUrl: url,
+      );
+      final updated = ref.read(profilesProvider).getProfile(previous.id);
+      if (updated == null || updated.url != url) {
+        throw const ProfileUpdateSupersededException();
+      }
+      return updated;
+    }
+    final profile = await download(
+      Profile.normal(label: label, url: url),
+      isCurrent: () => !ref.read(profilesProvider).any((p) => p.url == url),
+    );
+    putProfile(profile);
+    noticeDeviceHeaders(profile, manual: false);
+    return profile;
+  }
+
   /// Setup, already under way, goes on with the profile this stores.
   Future<void> fetchMissingFile(int id) async {
     final latest = ref.read(profilesProvider).getProfile(id);
@@ -304,6 +333,7 @@ class ProfilesAction extends _$ProfilesAction {
     Profile profile, {
     required bool showLoading,
     required bool apply,
+    String? replacementUrl,
   }) async {
     final operation = showLoading
         ? ref.read(updatingKeysProvider.notifier).start(profile.updatingKey)
@@ -317,7 +347,12 @@ class ProfilesAction extends _$ProfilesAction {
       final Profile updated;
       try {
         updated = await download(
-          profile,
+          replacementUrl == null
+              ? profile
+              : profile.copyWith(
+                  url: replacementUrl,
+                  providerHeaders: const {},
+                ),
           isCurrent: () => _isCurrentUpdate(profile, request),
         );
       } on ProfileUpdateSupersededException {

@@ -4,6 +4,7 @@ import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
+import 'package:fl_clash/views/kago/account_view.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -18,7 +19,9 @@ import 'widgets/core_status_button.dart';
 import 'widgets/profile_detail.dart';
 
 class DashboardView extends ConsumerStatefulWidget {
-  const DashboardView({super.key, this.platform});
+  const DashboardView({super.key, this.platform, this.onAccount});
+
+  final VoidCallback? onAccount;
 
   /// The host's platform when null.
   final SupportPlatform? platform;
@@ -77,6 +80,12 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
             )
           : null,
       iconActions: [
+        if (!editing)
+          IconButtonData(
+            glyph: AppGlyphs.account,
+            tooltip: appLocalizations.kagoAccount,
+            onPressed: widget.onAccount ?? () => openKagoAccount(context),
+          ),
         if (editable && !editing)
           IconButtonData(
             glyph: AppGlyphs.edit,

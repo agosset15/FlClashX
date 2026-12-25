@@ -10,9 +10,13 @@
 [![Last Version](https://img.shields.io/github/release/agosset15/FlClashX/all.svg?style=flat-square)](https://github.com/agosset15/FlClashX/releases/)
 [![License](https://img.shields.io/github/license/agosset15/FlClashX?style=flat-square)](LICENSE)
 
-[![Channel](https://img.shields.io/badge/Telegram-Chat-blue?style=flat-square&logo=telegram)](https://t.me/FlClashX)
+[KAGO 账户](https://my.usekago.net) · [Telegram 机器人](https://t.me/KAGO_app) · [支持](https://t.me/KaGoHelp)
 
-基于 Mihomo 的多平台代理客户端 [FlClash](https://github.com/chen08209/FlClash) 的分支，简单易用、开源、无广告。为 VPN 服务商而做：订阅通过面板的响应头控制应用的外观和设置。
+KAGO VPN 是基于 FlClashX、[FlClash](https://github.com/chen08209/FlClash) 和 Mihomo 的开源客户端。通过 Telegram 或邮箱六位验证码登录后，应用会自动添加有效订阅。选择所需套餐，点击**连接**。
+
+已有配置的用户可以在设置中打开 **KAGO 账户**。应用在登录、启动及运行期间每 20 分钟检查新增订阅和重新签发的链接。购买后也可手动刷新。付费和设备管理会在浏览器中打开，可能需要单独登录。退出账户会删除该账户自动添加的配置，保留手动添加的配置。备份可能包含订阅链接，请妥善保管。
+
+打开**设置 → 客服聊天**，或点击账户页面的耳机图标，即可以访客或 KAGO 账户身份咨询。点击**转人工客服**会生成一条可编辑的消息，点击**发送**即可请求人工服务。
 
 桌面端：
 

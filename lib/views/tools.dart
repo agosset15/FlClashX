@@ -11,6 +11,8 @@ import 'package:fl_clash/views/access.dart';
 import 'package:fl_clash/views/backup_and_restore.dart';
 import 'package:fl_clash/views/config/general.dart';
 import 'package:fl_clash/views/hotkey.dart';
+import 'package:fl_clash/views/kago/account_view.dart';
+import 'package:fl_clash/views/kago/support_chat_view.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -85,6 +87,20 @@ class _ToolViewState extends ConsumerState<ToolsView> {
     );
     final simple = ref.watch(simpleModeProvider);
     final items = [
+      generateSection(
+        items: [
+          ListItem.open(
+            leading: const GlyphIcon(AppGlyphs.account),
+            title: Text(context.appLocalizations.kagoAccount),
+            widget: const KagoAccountView(),
+          ),
+          ListItem.open(
+            leading: const GlyphIcon(AppGlyphs.support),
+            title: Text(context.appLocalizations.kagoChat),
+            widget: const SupportChatView(),
+          ),
+        ],
+      ),
       Consumer(
         builder: (_, ref, _) {
           final state = ref.watch(moreToolsSelectorStateProvider);

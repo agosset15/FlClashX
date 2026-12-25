@@ -1,5 +1,5 @@
 name: fl_clash
-description: KAGO, a fork of FlClashX - a multi-platform proxy client based on ClashMeta for Remnawave users.
+description: KAGO VPN client with personal accounts and automatic subscription sync, based on FlClashX and Mihomo.
 publish_to: 'none'
 version: 0.5.12+2026121201
 environment:
@@ -20,6 +20,7 @@ dependencies:
   path_provider: ^2.1.6
   path: ^1.9.1
   shared_preferences: ^2.5.6
+  flutter_secure_storage: ^11.2.0
   shared_preferences_platform_interface: ^2.4.2
   window:
     path: plugins/window

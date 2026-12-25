@@ -37,6 +37,9 @@ class StoreAction extends _$StoreAction {
   }
 
   Future<void> handleClear({bool everything = false}) async {
+    if (ref.exists(cabinetProvider)) {
+      await ref.read(kagoProvider.notifier).clearSession();
+    }
     debouncer.cancel(FunctionTag.savePreferences);
     final profileIds = ref
         .read(profilesProvider)

@@ -7,6 +7,7 @@ import 'package:fl_clash/common/window.dart';
 import 'package:fl_clash/bootstrap.dart';
 import 'package:fl_clash/common/system_dns.dart';
 import 'package:fl_clash/enum/enum.dart';
+import 'package:fl_clash/features/kago/account.dart';
 import 'package:fl_clash/l10n/l10n.dart';
 import 'package:fl_clash/manager/hotkey_manager.dart';
 import 'package:fl_clash/manager/manager.dart';
@@ -80,6 +81,9 @@ class ApplicationState extends ConsumerState<Application> {
         exit(0);
       }
       _autoUpdateProfilesTask();
+      if (ref.read(initProvider)) {
+        unawaited(ref.read(kagoProvider.notifier).restore());
+      }
       _initLink();
       if (!safeModeBuild) {
         unawaited(app?.initShortcuts());
@@ -104,6 +108,9 @@ class ApplicationState extends ConsumerState<Application> {
   void _autoUpdateProfilesTask() {
     _autoUpdateProfilesTaskTimer = Timer(const Duration(minutes: 20), () async {
       try {
+        if (ref.read(kagoProvider).signedIn) {
+          await ref.read(kagoProvider.notifier).refresh();
+        }
         await ref.read(profilesActionProvider.notifier).autoUpdateProfiles();
         await ref.read(resourcesActionProvider.notifier).autoUpdate();
       } catch (error) {

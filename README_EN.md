@@ -10,9 +10,15 @@
 [![Last Version](https://img.shields.io/github/release/agosset15/FlClashX/all.svg?style=flat-square)](https://github.com/agosset15/FlClashX/releases/)
 [![License](https://img.shields.io/github/license/agosset15/FlClashX?style=flat-square)](LICENSE)
 
-[![Channel](https://img.shields.io/badge/Telegram-Chat-blue?style=flat-square&logo=telegram)](https://t.me/FlClashX)
+[KAGO account](https://my.usekago.net) · [Telegram bot](https://t.me/KAGO_app) · [Support](https://t.me/KaGoHelp)
 
-A fork of the multi-platform proxy client [FlClash](https://github.com/chen08209/FlClash) based on Mihomo, simple and easy to use, open source and ad-free. Built for VPN services: the subscription drives the app's look and settings through the headers of the panel's response.
+KAGO VPN is an open-source client based on FlClashX, [FlClash](https://github.com/chen08209/FlClash) and Mihomo. Sign in through Telegram or enter the six-digit code sent to your email. KAGO adds your active subscriptions automatically. Choose **Connect** on the plan you want to use.
+
+Already have profiles? Open **Settings → KAGO account**. The app checks for new subscriptions and reissued links on sign-in, on startup and every 20 minutes while running. Use the refresh button after a purchase. Billing and device management open in your browser, which may ask you to sign in separately.
+
+Open **Settings → Support chat** or tap the headset on the account screen. You can chat as a guest or use your KAGO account. **Talk to a person** fills in an editable message. Press **Send** to request an operator.
+
+Sign-out removes the profiles added automatically by that account. A matching link you added manually stays on your device. Treat profile backups as private because they can contain subscription links. See [account integration and release checks](docs/kago-account.md).
 
 on Desktop:
 

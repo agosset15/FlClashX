@@ -68,7 +68,7 @@ void main() {
     expect(find.text('Original repository'), findsOneWidget);
     expect(find.text('github.com/chen08209/FlClash'), findsOneWidget);
     expect(find.text('github.com/MetaCubeX/mihomo'), findsOneWidget);
-    expect(find.text('t.me/flclashx'), findsOneWidget);
+    expect(find.text('t.me/KaGoHelp'), findsOneWidget);
     expect(find.text('Fork author'), findsOneWidget);
     expect(find.text('pluralplay'), findsOneWidget);
     expect(find.byType(CircleAvatar), findsOneWidget);

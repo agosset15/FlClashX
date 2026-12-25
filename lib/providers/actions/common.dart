@@ -22,6 +22,18 @@ class CommonAction extends _$CommonAction {
     );
   }
 
+  /// A newly imported or just selected profile may still be waiting for
+  /// its debounced setup. Apply it before starting the listeners.
+  void connectProfile(int id) {
+    if (ref.read(profilesProvider).getProfile(id) == null) return;
+    ref.read(currentProfileIdProvider.notifier).value = id;
+    if (ref.read(isStartProvider)) return;
+    final setup = ref.read(setupActionProvider.notifier);
+    unawaited(
+      globalState.safeRun(() => setup.setRunning(true, initialize: true)),
+    );
+  }
+
   void updateSpeedStatistics() {
     ref
         .read(appSettingProvider.notifier)
