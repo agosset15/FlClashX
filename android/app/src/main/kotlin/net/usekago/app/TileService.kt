@@ -2,6 +2,7 @@ package net.usekago.app
 
 import android.Manifest
 import android.annotation.SuppressLint
+import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
 import android.service.quicksettings.Tile
@@ -19,8 +20,20 @@ import kotlinx.coroutines.launch
 class TileService : android.service.quicksettings.TileService() {
     private var scope: CoroutineScope? = null
 
+    override fun onTileAdded() {
+        super.onTileAdded()
+        rememberPresence(this, true)
+    }
+
+    override fun onTileRemoved() {
+        rememberPresence(this, false)
+        super.onTileRemoved()
+    }
+
     override fun onStartListening() {
         super.onStartListening()
+        // An update can inherit a tile added before KAGO tracked its presence.
+        rememberPresence(this, true)
         scope?.cancel()
         scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate).also { scope ->
             scope.launch {
@@ -75,6 +88,19 @@ class TileService : android.service.quicksettings.TileService() {
         } else {
             @Suppress("DEPRECATION")
             startActivityAndCollapse(intent)
+        }
+    }
+
+    internal companion object {
+        private fun preferences(context: Context) =
+            context.getSharedPreferences("quick_settings", Context.MODE_PRIVATE)
+
+        fun isPresent(context: Context): Boolean = preferences(context).getBoolean("present", false)
+
+        fun rememberPresence(context: Context, present: Boolean) {
+            if (isPresent(context) != present) {
+                preferences(context).edit().putBoolean("present", present).apply()
+            }
         }
     }
 }

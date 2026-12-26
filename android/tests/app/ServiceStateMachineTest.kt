@@ -311,6 +311,42 @@ class ServiceStateMachineTest {
     }
 
     @Test
+    fun `only a fresh VPN start reports its request and adopting it stays quiet`() = runTest {
+        val host = FakeHost(backgroundScope)
+        val machine = ServiceStateMachine(host)
+        machine.syncSharedState(configuredState())
+        val starts = mutableListOf<RunRequest>()
+
+        assertTrue(machine.requestStart { starts += it }.await())
+        assertEquals(listOf(machine.captureRequestToken()), starts)
+        assertTrue(machine.requestStart { starts += it }.await())
+        assertEquals(1, starts.size)
+
+        machine.requestStop().await()
+        machine.syncSharedState(configuredState(enable = false))
+        assertTrue(machine.requestStart { starts += it }.await())
+        assertEquals(1, starts.size)
+    }
+
+    @Test
+    fun `a cancelled or failed VPN start never announces a connection`() = runTest {
+        val host = FakeHost(backgroundScope)
+        val machine = ServiceStateMachine(host)
+        machine.syncSharedState(configuredState())
+        val starts = mutableListOf<RunRequest>()
+
+        host.app = FakeApp(vpnGranted = false)
+        assertFalse(machine.requestStart { starts += it }.await())
+        host.app = FakeApp()
+        val superseded = machine.requestStart { starts += it }
+        machine.requestStop().await()
+        assertFalse(superseded.await())
+        host.startSucceeds = false
+        assertFalse(machine.requestStart { starts += it }.await())
+        assertTrue(starts.isEmpty())
+    }
+
+    @Test
     fun `a start that the service refuses settles back to STOPPED`() = runTest {
         val host = FakeHost(backgroundScope)
         host.startSucceeds = false

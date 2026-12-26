@@ -33,6 +33,9 @@ Future<Map<String, Object?>> _decodeResponse(
 abstract mixin class ServiceListener {
   void onServiceEvent(CoreEvent event) {}
 
+  /// Android finished starting a new VPN, including any permission prompts.
+  void onVpnServiceStarted() {}
+
   void onServiceStopped() {}
 
   /// A stop from Quick Settings or automation while no service runs.
@@ -48,6 +51,7 @@ class Service {
       ObserverList<ServiceListener>();
 
   int _commandRevision = 0;
+  int? _pendingVpnStart;
   bool _startRequested = false;
   bool _vpnDemandedBySystem = false;
 
@@ -75,6 +79,15 @@ class Service {
               (listener) => listener.onServiceEvent(event),
             );
           }
+          break;
+        case 'vpnStarted':
+          if (_pendingVpnStart != _commandRevision ||
+              call.arguments != _commandRevision ||
+              !_startRequested) {
+            break;
+          }
+          _pendingVpnStart = null;
+          _dispatch('VPN start', (listener) => listener.onVpnServiceStarted());
           break;
         case 'stopped':
           // A report stamped before the newest command no longer describes it.
@@ -131,10 +144,8 @@ class Service {
 
   Future<bool> start() async {
     _startRequested = true;
-    return await methodChannel.invokeMethod<bool>(
-          'start',
-          ++_commandRevision,
-        ) ??
+    _pendingVpnStart = ++_commandRevision;
+    return await methodChannel.invokeMethod<bool>('start', _commandRevision) ??
         false;
   }
 

@@ -129,7 +129,15 @@ class ServicePlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
 
     private fun start(call: MethodCall, result: MethodChannel.Result) {
         commandRevision = call.arguments as? Int ?: commandRevision
-        ServiceState.requestStart()
+        val revision = commandRevision
+        // Acknowledge the command immediately. Consent and service startup can finish much later.
+        ServiceState.requestStart { request ->
+            scope.launch(Dispatchers.Main) {
+                if (revision == commandRevision && ServiceState.captureRequestToken() === request) {
+                    channel.invokeMethod("vpnStarted", revision)
+                }
+            }
+        }
         result.success(true)
     }
 

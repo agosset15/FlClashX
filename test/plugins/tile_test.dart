@@ -48,6 +48,73 @@ void main() {
 
   const channelName = '$packageName/tile';
   const codec = StandardMethodCodec();
+  const channel = MethodChannel(channelName);
+  final messenger =
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+
+  tearDown(() => messenger.setMockMethodCallHandler(channel, null));
+
+  test(
+    'reports a known tile, a supported dialog or the manual fallback',
+    () async {
+      for (final (value, expected) in [
+        ('present', TileAvailability.present),
+        ('requestable', TileAvailability.requestable),
+        ('manual', TileAvailability.manual),
+        ('unknown', TileAvailability.manual),
+      ]) {
+        messenger.setMockMethodCallHandler(channel, (call) async {
+          expect(call.method, 'availability');
+          return value;
+        });
+        expect(await Tile.instance.availability(), expected);
+      }
+    },
+  );
+
+  test('handles every system response without starting the VPN', () async {
+    for (final (value, expected) in [
+      ('added', TileAddResult.added),
+      ('alreadyAdded', TileAddResult.alreadyAdded),
+      ('declined', TileAddResult.declined),
+      ('unavailable', TileAddResult.unavailable),
+      ('unknown', TileAddResult.unavailable),
+    ]) {
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        expect(call.method, 'requestAdd');
+        return value;
+      });
+      expect(await Tile.instance.requestAdd(), expected);
+    }
+  });
+
+  test(
+    'duplicate taps do not start a second request or retry a refusal',
+    () async {
+      final response = Completer<String>();
+      var requests = 0;
+      messenger.setMockMethodCallHandler(channel, (call) {
+        requests++;
+        return response.future;
+      });
+      final first = Tile.instance.requestAdd();
+      final second = Tile.instance.requestAdd();
+      response.complete('declined');
+      expect(await first, TileAddResult.declined);
+      expect(await second, TileAddResult.declined);
+      expect(requests, 1);
+    },
+  );
+
+  test('missing or unavailable system controls fall back safely', () async {
+    expect(await Tile.instance.availability(), TileAvailability.manual);
+    expect(await Tile.instance.requestAdd(), TileAddResult.unavailable);
+    messenger.setMockMethodCallHandler(channel, (_) async {
+      throw PlatformException(code: 'UNAVAILABLE');
+    });
+    expect(await Tile.instance.availability(), TileAvailability.manual);
+    expect(await Tile.instance.requestAdd(), TileAddResult.unavailable);
+  });
 
   Future<void> emitFromPlatform(String method) async {
     await TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger

@@ -162,7 +162,8 @@ internal class ServiceStateMachine(private val host: ServiceStateHost) {
         synchronized(commandLock) { flutterStarts.toList() }.forEach(::settleFlutterStart)
     }
 
-    fun requestStart(): Deferred<Boolean> {
+    fun requestStart(onNewVpn: ((RunRequest) -> Unit)? = null): Deferred<Boolean> {
+        val hadService = host.runtime != null
         val request = synchronized(commandLock) {
             val handedOff = takeFlutterStart()
             when {
@@ -174,7 +175,14 @@ internal class ServiceStateMachine(private val host: ServiceStateHost) {
             }
         }
         val outcome = launchStart(request)
-        return host.scope.async { outcome.await() == StartOutcome.STARTED }
+        return host.scope.async {
+            val started = outcome.await() == StartOutcome.STARTED
+            // Adopting a service that survived a Flutter restart is not a new connection.
+            if (started && !hadService && isCurrent(request) && host.runtime?.vpn == true) {
+                onNewVpn?.invoke(request)
+            }
+            started
+        }
     }
 
     fun requestStop(): Deferred<Boolean> {

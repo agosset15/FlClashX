@@ -21,8 +21,12 @@ class _RecordingListener with ServiceListener {
 }
 
 class _RecordingStopListener with ServiceListener {
+  var vpnStarts = 0;
   var stops = 0;
   var stopRequests = 0;
+
+  @override
+  void onVpnServiceStarted() => vpnStarts++;
 
   @override
   void onServiceStopped() => stops++;
@@ -192,8 +196,17 @@ void main() {
     });
   });
 
-  group('stop reports', () {
+  group('service reports', () {
     late _RecordingStopListener listener;
+
+    Future<void> reportVpnStarted(Object? revision) async {
+      await TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .handlePlatformMessage(
+            channelName,
+            codec.encodeMethodCall(MethodCall('vpnStarted', revision)),
+            null,
+          );
+    }
 
     Future<void> reportStopped(Object? revision) async {
       await TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
@@ -213,6 +226,32 @@ void main() {
     });
 
     tearDown(() => Service().removeListener(listener));
+
+    test('only a current confirmed start reaches listeners, once', () async {
+      await Service().start();
+      final stale = lastRevision();
+      await Service().stop();
+      await Service().start();
+      await reportVpnStarted(stale);
+      expect(listener.vpnStarts, 0);
+
+      await reportVpnStarted(lastRevision());
+      await reportVpnStarted(lastRevision());
+      expect(listener.vpnStarts, 1);
+      await reportStopped(lastRevision());
+      expect(listener.stops, 1);
+    });
+
+    test('a stop or restart cannot produce a fresh VPN start', () async {
+      await Service().start();
+      await reportStopped(lastRevision());
+      await reportVpnStarted(lastRevision());
+      await Service().restart();
+      await reportVpnStarted(lastRevision());
+      await Service().stop();
+      await reportVpnStarted(lastRevision());
+      expect(listener.vpnStarts, 0);
+    });
 
     test('every command carries a revision newer than the last', () async {
       await Service().start();
