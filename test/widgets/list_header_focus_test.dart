@@ -92,29 +92,12 @@ void main() {
         ctx.findAncestorWidgetOfExactType<IconButton>() == null;
   }
 
-  bool focusInHeaderAction() {
-    final ctx = FocusManager.instance.primaryFocus?.context;
-    if (ctx == null) return false;
-    return ctx.findAncestorWidgetOfExactType<ListHeader>() != null &&
-        ctx.findAncestorWidgetOfExactType<IconButton>() != null;
-  }
-
-  int? focusedHeaderActionIndex() {
+  IconButton? focusedHeaderAction() {
     final context = FocusManager.instance.primaryFocus?.context;
-    final header = context?.findAncestorWidgetOfExactType<ListHeader>();
-    final button = context?.findAncestorWidgetOfExactType<IconButton>();
-    if (header == null || button == null) {
+    if (context?.findAncestorWidgetOfExactType<ListHeader>() == null) {
       return null;
     }
-    final buttons = find
-        .descendant(
-          of: find.byWidget(header),
-          matching: find.byType(IconButton),
-        )
-        .evaluate()
-        .map((element) => element.widget)
-        .toList();
-    return buttons.indexWhere((candidate) => identical(candidate, button));
+    return context?.findAncestorWidgetOfExactType<IconButton>();
   }
 
   testWidgets('arrow right from the ListHeader card enters the actions', (
@@ -131,8 +114,8 @@ void main() {
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
     await tester.pump();
     expect(
-      focusInHeaderAction(),
-      isTrue,
+      focusedHeaderAction(),
+      isNotNull,
       reason:
           'arrow right from the card should enter the actions row, '
           'actual: ${FocusManager.instance.primaryFocus}',
@@ -146,6 +129,7 @@ void main() {
   testWidgets('arrow right traverses every ListHeader action', (tester) async {
     await pumpListLayout(tester);
 
+    final l = tester.element(find.byType(ListHeader)).appLocalizations;
     for (var i = 0; i < 10 && !focusInHeaderCard(); i++) {
       await tester.sendKeyEvent(LogicalKeyboardKey.tab);
       await tester.pump();
@@ -154,11 +138,15 @@ void main() {
 
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
     await tester.pump();
-    expect(focusedHeaderActionIndex(), 0);
+    expect(focusedHeaderAction()?.tooltip, l.kagoHelp);
 
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
     await tester.pump();
-    expect(focusedHeaderActionIndex(), 1);
+    expect(focusedHeaderAction()?.tooltip, l.delayTest);
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+    await tester.pump();
+    expect(focusedHeaderAction()?.tooltip, l.showLess);
 
     await tester.pump(const Duration(seconds: 1));
     await tester.pumpWidget(const SizedBox());
@@ -168,6 +156,7 @@ void main() {
   testWidgets('the expand action retains focus while toggling', (tester) async {
     await pumpListLayout(tester, expanded: false);
 
+    final l = tester.element(find.byType(ListHeader)).appLocalizations;
     for (var i = 0; i < 10 && !focusInHeaderCard(); i++) {
       await tester.sendKeyEvent(LogicalKeyboardKey.tab);
       await tester.pump();
@@ -176,19 +165,19 @@ void main() {
 
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
     await tester.pump();
-    expect(focusedHeaderActionIndex(), 0);
+    expect(focusedHeaderAction()?.tooltip, l.delayTest);
 
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
     await tester.pump();
-    expect(focusedHeaderActionIndex(), 1);
+    expect(focusedHeaderAction()?.tooltip, l.showMore);
 
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     await tester.pump();
-    expect(focusedHeaderActionIndex(), 1);
+    expect(focusedHeaderAction()?.tooltip, l.showLess);
 
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     await tester.pump();
-    expect(focusedHeaderActionIndex(), 1);
+    expect(focusedHeaderAction()?.tooltip, l.showMore);
 
     await tester.pump(const Duration(seconds: 1));
     await tester.pumpWidget(const SizedBox());
