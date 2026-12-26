@@ -932,13 +932,24 @@ class MessageLookup extends MessageLookupByLibrary {
       "KAGO 봇에서 확인한 후 여기로 돌아오세요.",
     ),
     "kagoConnect": MessageLookupByLibrary.simpleMessage("연결"),
+    "kagoConnectHint": MessageLookupByLibrary.simpleMessage(
+      "‘연결’을 눌러 VPN을 켜세요. 기기에서 연결 권한을 요청하면 허용하세요.",
+    ),
+    "kagoDashboardHint": MessageLookupByLibrary.simpleMessage("고급 대시보드 열기"),
     "kagoDeviceEmpty": MessageLookupByLibrary.simpleMessage(
       "이 요금제에 등록된 기기가 없습니다.",
+    ),
+    "kagoDeviceLimitHint": MessageLookupByLibrary.simpleMessage(
+      "‘기기’에서 사용하지 않는 기기를 삭제한 다음 ‘설정 다시 시도’를 누르세요.",
     ),
     "kagoDeviceList": MessageLookupByLibrary.simpleMessage("기기"),
     "kagoDeviceRemoved": MessageLookupByLibrary.simpleMessage("기기를 삭제했습니다"),
     "kagoDevices": m45,
+    "kagoDevicesHint": MessageLookupByLibrary.simpleMessage(
+      "이 구독에 등록된 기기 확인 및 삭제",
+    ),
     "kagoDisconnect": MessageLookupByLibrary.simpleMessage("연결 해제"),
+    "kagoDisconnectHint": MessageLookupByLibrary.simpleMessage("VPN 연결 해제"),
     "kagoEmail": MessageLookupByLibrary.simpleMessage("이메일 주소"),
     "kagoEmailError": MessageLookupByLibrary.simpleMessage(
       "이메일을 확인하거나 Telegram을 이용하세요.",
@@ -947,6 +958,11 @@ class MessageLookup extends MessageLookupByLibrary {
     "kagoExpired": MessageLookupByLibrary.simpleMessage(
       "세션이 만료되었습니다. 다시 로그인하세요.",
     ),
+    "kagoGeneralSupportHint": MessageLookupByLibrary.simpleMessage(
+      "일반 문의 채팅 시작하기",
+    ),
+    "kagoGotIt": MessageLookupByLibrary.simpleMessage("알겠습니다"),
+    "kagoHelp": MessageLookupByLibrary.simpleMessage("도움말 보기"),
     "kagoImportError": MessageLookupByLibrary.simpleMessage(
       "일부 구독을 추가할 수 없습니다. 다시 시도하거나 지원팀에 문의하세요.",
     ),
@@ -965,17 +981,44 @@ class MessageLookup extends MessageLookupByLibrary {
     "kagoNotice": MessageLookupByLibrary.simpleMessage(
       "로그인하면 이용 약관과 개인정보 처리방침에 동의하게 됩니다.",
     ),
+    "kagoPlanSupportHint": MessageLookupByLibrary.simpleMessage(
+      "이 구독에 대해 문의하기",
+    ),
     "kagoPlans": MessageLookupByLibrary.simpleMessage("요금제 보기"),
+    "kagoPreferServerHint": MessageLookupByLibrary.simpleMessage(
+      "서버를 누르면 해당 서버가 우선 선택됩니다. 같은 서버를 다시 누르면 자동 선택으로 돌아갑니다.",
+    ),
     "kagoPrivacy": MessageLookupByLibrary.simpleMessage("개인정보 처리방침"),
+    "kagoQuickSettingsAdded": MessageLookupByLibrary.simpleMessage(
+      "빠른 설정에 KAGO가 있습니다",
+    ),
+    "kagoQuickSettingsDismiss": MessageLookupByLibrary.simpleMessage("괜찮아요"),
+    "kagoQuickSettingsHint": MessageLookupByLibrary.simpleMessage(
+      "빠른 설정에 KAGO를 추가하면 앱을 열지 않고도 VPN을 켜거나 끌 수 있습니다.",
+    ),
+    "kagoQuickSettingsManual": MessageLookupByLibrary.simpleMessage(
+      "화면 상단에서 아래로 쓸어내려 빠른 설정을 여세요. ‘수정’을 누르고 KAGO를 활성 타일 영역으로 드래그하세요.",
+    ),
+    "kagoQuickSettingsTitle": MessageLookupByLibrary.simpleMessage(
+      "한 번에 VPN 켜고 끄기",
+    ),
+    "kagoRefreshHint": MessageLookupByLibrary.simpleMessage("구독 및 계정 정보 새로고침"),
     "kagoRemoveDevice": MessageLookupByLibrary.simpleMessage("기기 삭제"),
     "kagoRemoveHint": m46,
+    "kagoRemoveUnusedDeviceHint": MessageLookupByLibrary.simpleMessage(
+      "기기를 더 등록할 수 있도록 사용하지 않는 기기 옆의 휴지통 아이콘을 누르세요.",
+    ),
     "kagoResend": MessageLookupByLibrary.simpleMessage("코드 다시 보내기"),
     "kagoRetrySetup": MessageLookupByLibrary.simpleMessage("설정 다시 시도"),
+    "kagoSelectServerHint": MessageLookupByLibrary.simpleMessage(
+      "사용할 서버를 누르세요.",
+    ),
     "kagoSend": MessageLookupByLibrary.simpleMessage("이메일로 코드 받기"),
     "kagoSent": m47,
     "kagoStorageError": MessageLookupByLibrary.simpleMessage(
       "보안 저장소에 접근할 수 없습니다. 기기 잠금을 해제하세요.",
     ),
+    "kagoSwitchHint": MessageLookupByLibrary.simpleMessage("VPN을 이 구독으로 전환"),
     "kagoTelegram": MessageLookupByLibrary.simpleMessage("Telegram으로 로그인"),
     "kagoTelegramError": MessageLookupByLibrary.simpleMessage(
       "Telegram 로그인을 다시 시작하세요.",

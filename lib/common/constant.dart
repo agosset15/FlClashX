@@ -129,6 +129,7 @@ const systemDnsRecordKey = 'system_dns_record';
 const systemProxyAppliedKey = 'system_proxy_applied';
 const bootRecordKey = 'boot_record';
 const appliedConfigMd5Key = 'applied_config_md5';
+const introTipsEnabledKey = 'introTipsEnabled';
 const defaultSystemDnsFallback = '1.1.1.1';
 const repository = 'agosset15/FlClashX';
 const maxMobileWidth = 600;

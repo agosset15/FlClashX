@@ -28,6 +28,55 @@ void main() {
     store = await SharedPreferences.getInstance();
   });
 
+  group('app tips', () {
+    test('an upgrade only gets the Quick Settings offer', () async {
+      await preferences.setVersion(1);
+      for (final tip in AppTip.values) {
+        expect(
+          await preferences.shouldShowTip(tip),
+          tip == AppTip.quickSettings,
+        );
+      }
+      await preferences.markTipShown(AppTip.quickSettings);
+      await store.reload();
+      expect(await preferences.shouldShowTip(AppTip.quickSettings), isFalse);
+    });
+
+    test('a malformed config is still evidence of an installation', () async {
+      expect(await preferences.isEmpty, isTrue);
+      await store.setString(configKey, 'not-json');
+      expect(await preferences.isEmpty, isFalse);
+    });
+
+    test('remembers each hint independently across profile changes', () async {
+      await preferences.enableIntroTips();
+      for (final tip in AppTip.values) {
+        expect(await preferences.shouldShowTip(tip), isTrue);
+      }
+      await preferences.markTipShown(AppTip.connect);
+      await preferences.markTipShown(AppTip.quickSettings);
+      await preferences.saveConfig(
+        const Config(themeProps: defaultThemeProps, currentProfileId: 7),
+      );
+      await store.reload();
+
+      expect(await preferences.shouldShowTip(AppTip.connect), isFalse);
+      expect(await preferences.shouldShowTip(AppTip.quickSettings), isFalse);
+      expect(await preferences.shouldShowTip(AppTip.devices), isTrue);
+      expect(await preferences.shouldShowTip(AppTip.proxies), isTrue);
+      expect(
+        await preferences.getConfigMap(),
+        isNot(contains(introTipsEnabledKey)),
+      );
+
+      await preferences.clearPreferences();
+      expect(await preferences.isEmpty, isTrue);
+      await preferences.enableIntroTips();
+      expect(await preferences.shouldShowTip(AppTip.connect), isTrue);
+      expect(await preferences.shouldShowTip(AppTip.quickSettings), isTrue);
+    });
+  });
+
   group('applied config md5', () {
     test('round-trips a written md5 and forgets a cleared one', () async {
       expect(await preferences.getAppliedConfigMd5(), isNull);

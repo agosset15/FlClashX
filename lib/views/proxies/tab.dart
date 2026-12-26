@@ -12,6 +12,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'card.dart';
 import 'common.dart';
 import 'group_tabs.dart';
+import 'selection_help.dart';
 
 class ProxiesTabView extends ConsumerStatefulWidget {
   const ProxiesTabView({super.key});
@@ -164,6 +165,39 @@ class ProxiesTabViewState extends ConsumerState<ProxiesTabView>
     controller.addListener(_tabControllerListener);
   }
 
+  Widget _buildGroupSelector(TabController controller, List<Group> groups) {
+    final top = context.contentTopPadding - context.appBarInset;
+    return ListenableBuilder(
+      listenable: controller,
+      child: GroupTabs(controller: controller, groups: groups),
+      builder: (context, tabs) {
+        final group = groups.elementAtOrNull(controller.index);
+        final hint = group == null ? null : selectionHint(context, group);
+        return Column(
+          children: [
+            Padding(
+              padding: EdgeInsets.only(top: top, bottom: 16),
+              child: Row(
+                children: [
+                  Expanded(child: tabs!),
+                  if (hint != null)
+                    Padding(
+                      padding: const EdgeInsetsDirectional.only(end: 16),
+                      child: TonalButtonTheme(
+                        size: TonalButtonSize.section,
+                        child: ProxySelectionHelpButton(message: hint),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            if (hint != null) ProxySelectionTip(message: hint),
+          ],
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final appLocalizations = context.appLocalizations;
@@ -196,13 +230,7 @@ class ProxiesTabViewState extends ConsumerState<ProxiesTabView>
           : AppBarClearance(
               child: Column(
                 children: [
-                  Padding(
-                    padding: EdgeInsets.only(
-                      top: context.contentTopPadding - context.appBarInset,
-                      bottom: 16,
-                    ),
-                    child: GroupTabs(controller: controller, groups: groups),
-                  ),
+                  _buildGroupSelector(controller, groups),
                   Expanded(
                     child: WidthBuilder(
                       builder: (_, width) {
@@ -316,6 +344,16 @@ class ProxyGroupView extends ConsumerWidget {
 class ProxiesOneGroupView extends ConsumerStatefulWidget {
   const ProxiesOneGroupView({super.key});
 
+  static Group? serverGroup(WidgetRef ref) => ref
+      .watch(proxiesTabStateProvider.select((state) => state.groups))
+      .panelServerGroup(
+        ref.watch(
+          currentProfileProvider.select(
+            (profile) => profile?.headers.serverGroup,
+          ),
+        ),
+      );
+
   @override
   ConsumerState<ProxiesOneGroupView> createState() =>
       _ProxiesOneGroupViewState();
@@ -334,15 +372,7 @@ class _ProxiesOneGroupViewState extends ConsumerState<ProxiesOneGroupView> {
   Widget build(BuildContext context) {
     final appLocalizations = context.appLocalizations;
     ref.watch(themeSettingProvider.select((state) => state.textScale));
-    final group = ref
-        .watch(proxiesTabStateProvider.select((state) => state.groups))
-        .panelServerGroup(
-          ref.watch(
-            currentProfileProvider.select(
-              (profile) => profile?.headers.serverGroup,
-            ),
-          ),
-        );
+    final group = ProxiesOneGroupView.serverGroup(ref);
     final cardType = ref.watch(
       proxiesTabStateProvider.select((state) => state.proxyCardType),
     );
@@ -368,16 +398,24 @@ class _ProxiesOneGroupViewState extends ConsumerState<ProxiesOneGroupView> {
                 padding: EdgeInsets.only(
                   top: context.contentTopPadding - context.appBarInset,
                 ),
-                child: WidthBuilder(
-                  builder: (_, width) => ProxyGroupView(
-                    controller: _controller,
-                    group: group,
-                    columns: getProxiesColumns(
-                      max(width - 32, 0),
-                      proxiesLayout,
+                child: Column(
+                  children: [
+                    if (selectionHint(context, group) case final hint?)
+                      ProxySelectionTip(message: hint),
+                    Expanded(
+                      child: WidthBuilder(
+                        builder: (_, width) => ProxyGroupView(
+                          controller: _controller,
+                          group: group,
+                          columns: getProxiesColumns(
+                            max(width - 32, 0),
+                            proxiesLayout,
+                          ),
+                          cardType: cardType,
+                        ),
+                      ),
                     ),
-                    cardType: cardType,
-                  ),
+                  ],
                 ),
               ),
             ),

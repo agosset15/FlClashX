@@ -864,17 +864,29 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "kagoConfirm": MessageLookupByLibrary.simpleMessage("在 KAGO 机器人中确认后返回此处。"),
     "kagoConnect": MessageLookupByLibrary.simpleMessage("连接"),
+    "kagoConnectHint": MessageLookupByLibrary.simpleMessage(
+      "点按“连接”启动 VPN。如果设备请求授权，请允许连接。",
+    ),
+    "kagoDashboardHint": MessageLookupByLibrary.simpleMessage("打开高级仪表盘"),
     "kagoDeviceEmpty": MessageLookupByLibrary.simpleMessage("此订阅尚未注册设备。"),
+    "kagoDeviceLimitHint": MessageLookupByLibrary.simpleMessage(
+      "在“设备”中移除不再使用的设备，然后点按“重试设置”。",
+    ),
     "kagoDeviceList": MessageLookupByLibrary.simpleMessage("设备"),
     "kagoDeviceRemoved": MessageLookupByLibrary.simpleMessage("设备已移除"),
     "kagoDevices": m45,
+    "kagoDevicesHint": MessageLookupByLibrary.simpleMessage("查看或移除此订阅下的设备"),
     "kagoDisconnect": MessageLookupByLibrary.simpleMessage("断开连接"),
+    "kagoDisconnectHint": MessageLookupByLibrary.simpleMessage("断开 VPN 连接"),
     "kagoEmail": MessageLookupByLibrary.simpleMessage("电子邮箱"),
     "kagoEmailError": MessageLookupByLibrary.simpleMessage(
       "请检查邮箱地址或使用 Telegram。",
     ),
     "kagoEmpty": MessageLookupByLibrary.simpleMessage("您还没有订阅。"),
     "kagoExpired": MessageLookupByLibrary.simpleMessage("会话已过期，请重新登录以同步。"),
+    "kagoGeneralSupportHint": MessageLookupByLibrary.simpleMessage("与客服讨论一般问题"),
+    "kagoGotIt": MessageLookupByLibrary.simpleMessage("知道了"),
+    "kagoHelp": MessageLookupByLibrary.simpleMessage("显示提示"),
     "kagoImportError": MessageLookupByLibrary.simpleMessage(
       "部分订阅添加失败，请重试或联系支持。",
     ),
@@ -891,17 +903,38 @@ class MessageLookup extends MessageLookupByLibrary {
     "kagoManage": MessageLookupByLibrary.simpleMessage("管理订阅与设备"),
     "kagoManual": MessageLookupByLibrary.simpleMessage("手动添加链接"),
     "kagoNotice": MessageLookupByLibrary.simpleMessage("登录即表示同意使用条款和隐私政策。"),
+    "kagoPlanSupportHint": MessageLookupByLibrary.simpleMessage("咨询此订阅的相关问题"),
     "kagoPlans": MessageLookupByLibrary.simpleMessage("查看套餐"),
+    "kagoPreferServerHint": MessageLookupByLibrary.simpleMessage(
+      "点按服务器可将其设为首选。再次点按同一服务器可恢复自动选择。",
+    ),
     "kagoPrivacy": MessageLookupByLibrary.simpleMessage("隐私政策"),
+    "kagoQuickSettingsAdded": MessageLookupByLibrary.simpleMessage(
+      "KAGO 已在快捷设置中",
+    ),
+    "kagoQuickSettingsDismiss": MessageLookupByLibrary.simpleMessage("不用了"),
+    "kagoQuickSettingsHint": MessageLookupByLibrary.simpleMessage(
+      "将 KAGO 添加到快捷设置，无需打开应用即可开启或关闭 VPN。",
+    ),
+    "kagoQuickSettingsManual": MessageLookupByLibrary.simpleMessage(
+      "从屏幕顶部向下滑动，打开快捷设置。点按“编辑”，将 KAGO 拖到已启用的区域。",
+    ),
+    "kagoQuickSettingsTitle": MessageLookupByLibrary.simpleMessage("一键开关 VPN"),
+    "kagoRefreshHint": MessageLookupByLibrary.simpleMessage("刷新订阅和账户信息"),
     "kagoRemoveDevice": MessageLookupByLibrary.simpleMessage("移除设备"),
     "kagoRemoveHint": m46,
+    "kagoRemoveUnusedDeviceHint": MessageLookupByLibrary.simpleMessage(
+      "点按不再使用的设备旁的垃圾桶图标，即可腾出一个设备名额。",
+    ),
     "kagoResend": MessageLookupByLibrary.simpleMessage("重新发送"),
     "kagoRetrySetup": MessageLookupByLibrary.simpleMessage("重试设置"),
+    "kagoSelectServerHint": MessageLookupByLibrary.simpleMessage("点按要使用的服务器。"),
     "kagoSend": MessageLookupByLibrary.simpleMessage("发送邮件验证码"),
     "kagoSent": m47,
     "kagoStorageError": MessageLookupByLibrary.simpleMessage(
       "无法访问安全存储，请解锁设备并重试。",
     ),
+    "kagoSwitchHint": MessageLookupByLibrary.simpleMessage("切换到此订阅连接 VPN"),
     "kagoTelegram": MessageLookupByLibrary.simpleMessage("通过 Telegram 登录"),
     "kagoTelegramError": MessageLookupByLibrary.simpleMessage(
       "请重新通过 Telegram 登录。",

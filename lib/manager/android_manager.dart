@@ -8,6 +8,7 @@ import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/plugins/app.dart';
 import 'package:fl_clash/plugins/service.dart';
 import 'package:fl_clash/providers/providers.dart';
+import 'package:fl_clash/providers/vpn_started.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -118,6 +119,18 @@ class _AndroidContainerState extends ConsumerState<AndroidManager>
   void onServiceEvent(CoreEvent event) {
     coreEventManager.sendEvent(event);
     super.onServiceEvent(event);
+  }
+
+  @override
+  void onVpnServiceStarted() {
+    if (!mounted ||
+        !ref.read(isStartProvider) ||
+        ref.read(guestModeProvider) ||
+        ref.read(suspendProvider) ||
+        ref.read(safeModeProvider)) {
+      return;
+    }
+    ref.read(confirmedVpnProfileProvider.notifier).started();
   }
 
   @override

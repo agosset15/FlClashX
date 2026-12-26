@@ -1146,15 +1146,28 @@ class MessageLookup extends MessageLookupByLibrary {
       "Подтвердите вход в боте KAGO и вернитесь в приложение.",
     ),
     "kagoConnect": MessageLookupByLibrary.simpleMessage("Подключиться"),
+    "kagoConnectHint": MessageLookupByLibrary.simpleMessage(
+      "Нажмите «Подключиться», чтобы включить VPN. Если появится запрос, разрешите подключение.",
+    ),
+    "kagoDashboardHint": MessageLookupByLibrary.simpleMessage(
+      "Открыть расширенную панель",
+    ),
     "kagoDeviceEmpty": MessageLookupByLibrary.simpleMessage(
       "К этой подписке пока не подключены устройства.",
+    ),
+    "kagoDeviceLimitHint": MessageLookupByLibrary.simpleMessage(
+      "В разделе «Устройства» удалите устройство, которым больше не пользуетесь. Затем нажмите «Повторить настройку».",
     ),
     "kagoDeviceList": MessageLookupByLibrary.simpleMessage("Устройства"),
     "kagoDeviceRemoved": MessageLookupByLibrary.simpleMessage(
       "Устройство удалено",
     ),
     "kagoDevices": m45,
+    "kagoDevicesHint": MessageLookupByLibrary.simpleMessage(
+      "Посмотреть или удалить устройства этой подписки",
+    ),
     "kagoDisconnect": MessageLookupByLibrary.simpleMessage("Отключиться"),
+    "kagoDisconnectHint": MessageLookupByLibrary.simpleMessage("Отключить VPN"),
     "kagoEmail": MessageLookupByLibrary.simpleMessage("Электронная почта"),
     "kagoEmailError": MessageLookupByLibrary.simpleMessage(
       "Проверьте адрес почты или войдите через Telegram.",
@@ -1165,6 +1178,11 @@ class MessageLookup extends MessageLookupByLibrary {
     "kagoExpired": MessageLookupByLibrary.simpleMessage(
       "Сеанс истёк. Войдите снова для синхронизации.",
     ),
+    "kagoGeneralSupportHint": MessageLookupByLibrary.simpleMessage(
+      "Открыть общий чат поддержки",
+    ),
+    "kagoGotIt": MessageLookupByLibrary.simpleMessage("Понятно"),
+    "kagoHelp": MessageLookupByLibrary.simpleMessage("Показать подсказку"),
     "kagoImportError": MessageLookupByLibrary.simpleMessage(
       "Часть подписок не удалось добавить. Попробуйте ещё раз или обратитесь в поддержку.",
     ),
@@ -1187,20 +1205,53 @@ class MessageLookup extends MessageLookupByLibrary {
     "kagoNotice": MessageLookupByLibrary.simpleMessage(
       "Входя в аккаунт, вы принимаете условия использования и политику конфиденциальности.",
     ),
+    "kagoPlanSupportHint": MessageLookupByLibrary.simpleMessage(
+      "Получить помощь по этой подписке",
+    ),
     "kagoPlans": MessageLookupByLibrary.simpleMessage("Посмотреть тарифы"),
+    "kagoPreferServerHint": MessageLookupByLibrary.simpleMessage(
+      "Нажмите на сервер, чтобы сделать его предпочтительным. Нажмите ещё раз, чтобы вернуться к автоматическому выбору.",
+    ),
     "kagoPrivacy": MessageLookupByLibrary.simpleMessage("Конфиденциальность"),
+    "kagoQuickSettingsAdded": MessageLookupByLibrary.simpleMessage(
+      "KAGO в быстрых настройках",
+    ),
+    "kagoQuickSettingsDismiss": MessageLookupByLibrary.simpleMessage(
+      "Не нужно",
+    ),
+    "kagoQuickSettingsHint": MessageLookupByLibrary.simpleMessage(
+      "Добавьте KAGO в быстрые настройки, чтобы включать и выключать VPN из шторки.",
+    ),
+    "kagoQuickSettingsManual": MessageLookupByLibrary.simpleMessage(
+      "Смахните вниз, чтобы открыть быстрые настройки. Нажмите «Изменить» и перетащите KAGO к активным кнопкам.",
+    ),
+    "kagoQuickSettingsTitle": MessageLookupByLibrary.simpleMessage(
+      "VPN в одно касание",
+    ),
+    "kagoRefreshHint": MessageLookupByLibrary.simpleMessage(
+      "Обновить подписки и данные аккаунта",
+    ),
     "kagoRemoveDevice": MessageLookupByLibrary.simpleMessage(
       "Удалить устройство",
     ),
     "kagoRemoveHint": m46,
+    "kagoRemoveUnusedDeviceHint": MessageLookupByLibrary.simpleMessage(
+      "Чтобы освободить место, нажмите на значок корзины рядом с ненужным устройством.",
+    ),
     "kagoResend": MessageLookupByLibrary.simpleMessage("Отправить ещё раз"),
     "kagoRetrySetup": MessageLookupByLibrary.simpleMessage(
       "Повторить настройку",
+    ),
+    "kagoSelectServerHint": MessageLookupByLibrary.simpleMessage(
+      "Нажмите на сервер, чтобы выбрать его.",
     ),
     "kagoSend": MessageLookupByLibrary.simpleMessage("Получить код на почту"),
     "kagoSent": m47,
     "kagoStorageError": MessageLookupByLibrary.simpleMessage(
       "Защищённое хранилище недоступно. Разблокируйте устройство и повторите попытку.",
+    ),
+    "kagoSwitchHint": MessageLookupByLibrary.simpleMessage(
+      "Переключить VPN на эту подписку",
     ),
     "kagoTelegram": MessageLookupByLibrary.simpleMessage(
       "Войти через Telegram",

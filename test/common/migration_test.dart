@@ -28,6 +28,7 @@ void main() {
       expect(config, Config.realFromJson(configMap));
       expect(config.davProps?.password, 'secret');
       expect(store.events, ['getConfigMap', 'getVersion']);
+      expect(store.introTipsEnabled, isFalse);
     });
 
     test(
@@ -175,6 +176,7 @@ void main() {
       final config = await Migration(store: store).run();
 
       expect(config, isNotNull);
+      expect(store.introTipsEnabled, isFalse);
       expect(store.didClearClashConfig, isFalse);
       expect(store.version, 0);
       expect(store.events, [
@@ -186,6 +188,21 @@ void main() {
         'saveConfig',
         'isAvailable',
       ]);
+    });
+
+    test('keeps introductory tips off when settings are missing but '
+        'profiles or legacy settings remain', () async {
+      for (final store in [
+        _FakeMigrationStore(configMap: null, version: 0)..profiles = true,
+        _FakeMigrationStore(
+          configMap: null,
+          version: 0,
+          clashConfigMap: _createClashConfigMap(mixedPort: 1080),
+        ),
+      ]) {
+        await Migration(store: store).run();
+        expect(store.introTipsEnabled, isFalse);
+      }
     });
 
     test('migrates the FlClashX 0.4 config a fresh store imports', () async {
@@ -206,6 +223,7 @@ void main() {
       expect(migrated?['proxiesStyle'], isNotNull);
       expect(migrated?['patchClashConfig'], legacyClash);
       expect(store.events, isNot(contains('getClashConfigMap')));
+      expect(store.introTipsEnabled, isFalse);
       expect(store.version, Migration.currentVersion);
     });
 
@@ -449,6 +467,7 @@ void main() {
 
         expect(config.themeProps, defaultThemeProps);
         expect(store.savedConfig?.themeProps, defaultThemeProps);
+        expect(store.introTipsEnabled, isTrue);
         expect(store.upgradeVersion, Migration.upgradeVersion);
         expect(
           store.events.where((event) => event == 'saveConfig'),
@@ -535,6 +554,7 @@ class _FakeMigrationStore implements MigrationStore {
   Config? savedConfig;
   MigrationData? restoredData;
   bool didClearClashConfig = false;
+  bool introTipsEnabled = false;
 
   _FakeMigrationStore({
     required this.configMap,
@@ -549,6 +569,15 @@ class _FakeMigrationStore implements MigrationStore {
   Future<bool> get isAvailable async {
     events.add('isAvailable');
     return available;
+  }
+
+  @override
+  Future<bool> get hasEmptyPreferences async =>
+      available && configMap == null && version == 0 && clashConfigMap == null;
+
+  @override
+  Future<void> enableIntroTips() async {
+    introTipsEnabled = true;
   }
 
   @override

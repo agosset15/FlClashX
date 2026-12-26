@@ -347,6 +347,7 @@ void main() {
         systemProxyAppliedKey,
         bootRecordKey,
         appliedConfigMd5Key,
+        introTipsEnabledKey,
       ]),
     );
   });

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:fl_clash/enum/enum.dart';
+import 'package:fl_clash/features/kago/guest_vpn.dart';
 import 'package:fl_clash/manager/android_manager.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/plugins/service.dart';
@@ -9,6 +10,7 @@ import 'package:fl_clash/providers/action.dart';
 import 'package:fl_clash/providers/config.dart';
 import 'package:fl_clash/providers/database.dart';
 import 'package:fl_clash/providers/state.dart';
+import 'package:fl_clash/providers/vpn_started.dart';
 import 'package:fl_clash/state.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -27,6 +29,14 @@ class _RecordingSetupAction extends SetupAction {
     requests.add(running);
     return true;
   }
+}
+
+class _ConfirmedProfile extends ConfirmedVpnProfile {
+  @override
+  int? build() => null;
+
+  @override
+  void started() => state = 2;
 }
 
 void main() {
@@ -140,6 +150,43 @@ void main() {
 
     await tester.pumpWidget(const SizedBox.shrink());
   });
+
+  for (final (label, running, guest, suspended, expected) in [
+    ('regular VPN', true, false, false, true),
+    ('guest sign-in', true, true, false, false),
+    ('suspended session', true, false, true, false),
+    ('stopped session', false, false, false, false),
+  ]) {
+    testWidgets('Android startup notification for a $label', (tester) async {
+      await container.read(vpnOptionsProvider.future);
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: TestApp(
+            child: ProviderScope(
+              overrides: [
+                isStartProvider.overrideWithValue(running),
+                guestModeProvider.overrideWithValue(guest),
+                suspendProvider.overrideWithValue(suspended),
+                confirmedVpnProfileProvider.overrideWith(_ConfirmedProfile.new),
+              ],
+              child: const AndroidManager(child: SizedBox.shrink()),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final manager = find.byType(AndroidManager);
+      final scoped = ProviderScope.containerOf(
+        tester.element(manager),
+        listen: false,
+      );
+      final listener = tester.state(manager) as ServiceListener;
+      listener.onVpnServiceStarted();
+      expect(scoped.read(confirmedVpnProfileProvider) != null, expected);
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
+  }
 
   testWidgets('persists shared state after the debounce window', (
     tester,

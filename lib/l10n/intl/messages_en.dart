@@ -1107,13 +1107,28 @@ class MessageLookup extends MessageLookupByLibrary {
       "Confirm in the KAGO bot, then return here.",
     ),
     "kagoConnect": MessageLookupByLibrary.simpleMessage("Connect"),
+    "kagoConnectHint": MessageLookupByLibrary.simpleMessage(
+      "Tap Connect to start the VPN. Allow the connection if your device asks.",
+    ),
+    "kagoDashboardHint": MessageLookupByLibrary.simpleMessage(
+      "Open the advanced dashboard",
+    ),
     "kagoDeviceEmpty": MessageLookupByLibrary.simpleMessage(
       "No devices are registered on this plan yet.",
+    ),
+    "kagoDeviceLimitHint": MessageLookupByLibrary.simpleMessage(
+      "In Devices, remove a device you no longer use. Then tap Retry setup.",
     ),
     "kagoDeviceList": MessageLookupByLibrary.simpleMessage("Devices"),
     "kagoDeviceRemoved": MessageLookupByLibrary.simpleMessage("Device removed"),
     "kagoDevices": m45,
+    "kagoDevicesHint": MessageLookupByLibrary.simpleMessage(
+      "View or remove devices on this subscription",
+    ),
     "kagoDisconnect": MessageLookupByLibrary.simpleMessage("Disconnect"),
+    "kagoDisconnectHint": MessageLookupByLibrary.simpleMessage(
+      "Disconnect the VPN",
+    ),
     "kagoEmail": MessageLookupByLibrary.simpleMessage("Email address"),
     "kagoEmailError": MessageLookupByLibrary.simpleMessage(
       "Check your email address or try Telegram.",
@@ -1124,6 +1139,11 @@ class MessageLookup extends MessageLookupByLibrary {
     "kagoExpired": MessageLookupByLibrary.simpleMessage(
       "Session expired. Sign in again to sync.",
     ),
+    "kagoGeneralSupportHint": MessageLookupByLibrary.simpleMessage(
+      "Start a general support chat",
+    ),
+    "kagoGotIt": MessageLookupByLibrary.simpleMessage("Got it"),
+    "kagoHelp": MessageLookupByLibrary.simpleMessage("Show tip"),
     "kagoImportError": MessageLookupByLibrary.simpleMessage(
       "Some subscriptions could not be added. Retry or contact support.",
     ),
@@ -1148,16 +1168,49 @@ class MessageLookup extends MessageLookupByLibrary {
     "kagoNotice": MessageLookupByLibrary.simpleMessage(
       "By signing in, you accept the terms and privacy policy.",
     ),
+    "kagoPlanSupportHint": MessageLookupByLibrary.simpleMessage(
+      "Get help with this subscription",
+    ),
     "kagoPlans": MessageLookupByLibrary.simpleMessage("View plans"),
+    "kagoPreferServerHint": MessageLookupByLibrary.simpleMessage(
+      "Tap a server to make it your preferred choice. Tap it again to return to automatic selection.",
+    ),
     "kagoPrivacy": MessageLookupByLibrary.simpleMessage("Privacy policy"),
+    "kagoQuickSettingsAdded": MessageLookupByLibrary.simpleMessage(
+      "KAGO is in Quick Settings",
+    ),
+    "kagoQuickSettingsDismiss": MessageLookupByLibrary.simpleMessage(
+      "No thanks",
+    ),
+    "kagoQuickSettingsHint": MessageLookupByLibrary.simpleMessage(
+      "Add KAGO to Quick Settings to turn the VPN on or off without opening the app.",
+    ),
+    "kagoQuickSettingsManual": MessageLookupByLibrary.simpleMessage(
+      "Swipe down to open Quick Settings. Tap Edit and drag KAGO to the active tiles.",
+    ),
+    "kagoQuickSettingsTitle": MessageLookupByLibrary.simpleMessage(
+      "VPN in one tap",
+    ),
+    "kagoRefreshHint": MessageLookupByLibrary.simpleMessage(
+      "Refresh subscriptions and account details",
+    ),
     "kagoRemoveDevice": MessageLookupByLibrary.simpleMessage("Remove device"),
     "kagoRemoveHint": m46,
+    "kagoRemoveUnusedDeviceHint": MessageLookupByLibrary.simpleMessage(
+      "To free a slot, tap the trash icon next to a device you no longer use.",
+    ),
     "kagoResend": MessageLookupByLibrary.simpleMessage("Resend code"),
     "kagoRetrySetup": MessageLookupByLibrary.simpleMessage("Retry setup"),
+    "kagoSelectServerHint": MessageLookupByLibrary.simpleMessage(
+      "Tap a server to use it.",
+    ),
     "kagoSend": MessageLookupByLibrary.simpleMessage("Email me a code"),
     "kagoSent": m47,
     "kagoStorageError": MessageLookupByLibrary.simpleMessage(
       "Could not access secure storage. Unlock your device and try again.",
+    ),
+    "kagoSwitchHint": MessageLookupByLibrary.simpleMessage(
+      "Switch the VPN to this subscription",
     ),
     "kagoTelegram": MessageLookupByLibrary.simpleMessage(
       "Sign in with Telegram",

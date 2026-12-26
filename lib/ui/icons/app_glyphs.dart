@@ -62,6 +62,25 @@ abstract final class AppGlyphs {
 
   static const clock = requests;
 
+  static const power = Glyph([
+    GlyphArc(12, 12.5, 8.6, -math.pi / 4, math.pi * 1.5, role: GlyphRole.line),
+    GlyphPolyline([
+      GlyphVertex(12, 2.8),
+      GlyphVertex(12, 11.5),
+    ], role: GlyphRole.line),
+  ]);
+
+  static const pulse = Glyph([
+    GlyphPolyline([
+      GlyphVertex(2.5, 12),
+      GlyphVertex(7.5, 12, 0.6),
+      GlyphVertex(10.2, 4.5, 0.5),
+      GlyphVertex(14.1, 19.5, 0.5),
+      GlyphVertex(17, 12, 0.6),
+      GlyphVertex(21.5, 12),
+    ], role: GlyphRole.line),
+  ]);
+
   static const connections = Glyph([
     GlyphCircle(12, 5.2, 2.4),
     GlyphCircle(5.2, 17.6, 2.4),

@@ -135,6 +135,186 @@ class AppLocalizations {
     );
   }
 
+  /// `Open the advanced dashboard`
+  String get kagoDashboardHint {
+    return Intl.message(
+      'Open the advanced dashboard',
+      name: 'kagoDashboardHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Start a general support chat`
+  String get kagoGeneralSupportHint {
+    return Intl.message(
+      'Start a general support chat',
+      name: 'kagoGeneralSupportHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Refresh subscriptions and account details`
+  String get kagoRefreshHint {
+    return Intl.message(
+      'Refresh subscriptions and account details',
+      name: 'kagoRefreshHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Get help with this subscription`
+  String get kagoPlanSupportHint {
+    return Intl.message(
+      'Get help with this subscription',
+      name: 'kagoPlanSupportHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `View or remove devices on this subscription`
+  String get kagoDevicesHint {
+    return Intl.message(
+      'View or remove devices on this subscription',
+      name: 'kagoDevicesHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `In Devices, remove a device you no longer use. Then tap Retry setup.`
+  String get kagoDeviceLimitHint {
+    return Intl.message(
+      'In Devices, remove a device you no longer use. Then tap Retry setup.',
+      name: 'kagoDeviceLimitHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `To free a slot, tap the trash icon next to a device you no longer use.`
+  String get kagoRemoveUnusedDeviceHint {
+    return Intl.message(
+      'To free a slot, tap the trash icon next to a device you no longer use.',
+      name: 'kagoRemoveUnusedDeviceHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Tap Connect to start the VPN. Allow the connection if your device asks.`
+  String get kagoConnectHint {
+    return Intl.message(
+      'Tap Connect to start the VPN. Allow the connection if your device asks.',
+      name: 'kagoConnectHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Disconnect the VPN`
+  String get kagoDisconnectHint {
+    return Intl.message(
+      'Disconnect the VPN',
+      name: 'kagoDisconnectHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Switch the VPN to this subscription`
+  String get kagoSwitchHint {
+    return Intl.message(
+      'Switch the VPN to this subscription',
+      name: 'kagoSwitchHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Tap a server to use it.`
+  String get kagoSelectServerHint {
+    return Intl.message(
+      'Tap a server to use it.',
+      name: 'kagoSelectServerHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Tap a server to make it your preferred choice. Tap it again to return to automatic selection.`
+  String get kagoPreferServerHint {
+    return Intl.message(
+      'Tap a server to make it your preferred choice. Tap it again to return to automatic selection.',
+      name: 'kagoPreferServerHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `VPN in one tap`
+  String get kagoQuickSettingsTitle {
+    return Intl.message(
+      'VPN in one tap',
+      name: 'kagoQuickSettingsTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Add KAGO to Quick Settings to turn the VPN on or off without opening the app.`
+  String get kagoQuickSettingsHint {
+    return Intl.message(
+      'Add KAGO to Quick Settings to turn the VPN on or off without opening the app.',
+      name: 'kagoQuickSettingsHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Swipe down to open Quick Settings. Tap Edit and drag KAGO to the active tiles.`
+  String get kagoQuickSettingsManual {
+    return Intl.message(
+      'Swipe down to open Quick Settings. Tap Edit and drag KAGO to the active tiles.',
+      name: 'kagoQuickSettingsManual',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `No thanks`
+  String get kagoQuickSettingsDismiss {
+    return Intl.message(
+      'No thanks',
+      name: 'kagoQuickSettingsDismiss',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `KAGO is in Quick Settings`
+  String get kagoQuickSettingsAdded {
+    return Intl.message(
+      'KAGO is in Quick Settings',
+      name: 'kagoQuickSettingsAdded',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Show tip`
+  String get kagoHelp {
+    return Intl.message('Show tip', name: 'kagoHelp', desc: '', args: []);
+  }
+
+  /// `Got it`
+  String get kagoGotIt {
+    return Intl.message('Got it', name: 'kagoGotIt', desc: '', args: []);
+  }
+
   /// `Devices`
   String get kagoDeviceList {
     return Intl.message('Devices', name: 'kagoDeviceList', desc: '', args: []);

@@ -18,6 +18,10 @@ abstract interface class MigrationStore {
   /// store that opened but holds nothing.
   Future<bool> get isAvailable;
 
+  Future<bool> get hasEmptyPreferences;
+
+  Future<void> enableIntroTips();
+
   Future<Map<String, Object?>?> getConfigMap();
 
   Future<int> getVersion();
@@ -48,6 +52,12 @@ class _AppMigrationStore implements MigrationStore {
 
   @override
   Future<bool> get isAvailable => preferences.isInit;
+
+  @override
+  Future<bool> get hasEmptyPreferences => preferences.isEmpty;
+
+  @override
+  Future<void> enableIntroTips() => preferences.enableIntroTips();
 
   @override
   Future<Map<String, Object?>?> getConfigMap() => preferences.getConfigMap();
@@ -130,10 +140,20 @@ class Migration {
     final isFresh = stored == null && await _store.getVersion() == 0;
     final imported = isFresh ? await _importLegacy?.call() : null;
     final configMap = stored ?? imported?.config;
+    // Check before migration creates defaults. Missing or unreadable settings
+    // alone do not prove this is a new installation.
+    final newInstall =
+        isFresh &&
+        imported == null &&
+        await _store.hasEmptyPreferences &&
+        !await _store.hasProfiles();
     var config = await _migrate(
       configMap,
       importedClashConfig: imported?.clashConfig,
     );
+    if (newInstall) {
+      await _store.enableIntroTips();
+    }
     if (_importLegacy != null) {
       config = isFresh
           ? await _markLegacyImported(config)

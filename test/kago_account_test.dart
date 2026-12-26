@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:dio/dio.dart';
 import 'package:fl_clash/common/device_identity.dart';
 import 'package:fl_clash/common/http.dart';
+import 'package:fl_clash/common/preferences.dart';
 import 'package:fl_clash/core/controller.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/features/kago/account.dart';
@@ -10,8 +11,12 @@ import 'package:fl_clash/features/kago/cabinet.dart';
 import 'package:fl_clash/features/kago/guest_vpn.dart';
 import 'package:fl_clash/l10n/l10n.dart';
 import 'package:fl_clash/models/models.dart';
+import 'package:fl_clash/plugins/tile.dart';
 import 'package:fl_clash/providers/providers.dart';
+import 'package:fl_clash/providers/vpn_started.dart';
 import 'package:fl_clash/state.dart';
+import 'package:fl_clash/ui/icons/icons.dart';
+import 'package:fl_clash/ui/inherited.dart';
 import 'package:fl_clash/views/kago/account_view.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -19,6 +24,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
+import 'helpers/preferences.dart';
 import 'helpers/setup_actions.dart';
 import 'helpers/test_app.dart';
 import 'helpers/test_profiles.dart';
@@ -59,6 +65,8 @@ class _Api extends CabinetApi {
 }
 
 class _Core extends Mock implements CoreController {}
+
+class _Tile extends Mock implements Tile {}
 
 class _Guest extends GuestVpnController {
   int downloads = 0;
@@ -153,6 +161,7 @@ void main() {
   late _Guest guest;
   late _Setup setup;
   late _Core core;
+  late _Tile quickTile;
   late bool acceptGuest;
   late List<String> callsAtAccountFetch;
 
@@ -233,6 +242,7 @@ void main() {
     guest = _Guest();
     setup = _Setup();
     core = _Core();
+    quickTile = _Tile();
     acceptGuest = true;
     globalState.packageInfo = PackageInfo(
       appName: 'KAGO',
@@ -248,6 +258,7 @@ void main() {
     });
     container = ProviderContainer(
       overrides: [
+        quickSettingsTileProvider.overrideWithValue(quickTile),
         cabinetProvider.overrideWithValue(api),
         profilesProvider.overrideWith(TestProfiles.new),
         profilesActionProvider.overrideWith(() => profiles),
@@ -266,6 +277,7 @@ void main() {
   }
 
   setUp(() async {
+    await mockPreferences();
     await AppLocalizations.load(const Locale('en'));
     store = {};
     plans = [_plan(1, _link)];
@@ -290,6 +302,247 @@ void main() {
 
   Future<void> login() =>
       controller.verify('alice@example.org', '012345', 'en');
+
+  Future<void> openAccount(
+    WidgetTester tester, {
+    bool active = true,
+    Size size = const Size(400, 900),
+    Locale locale = const Locale('en'),
+  }) async {
+    tester.view.physicalSize = size;
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    container.read(viewSizeProvider.notifier).value = size;
+    container.read(initProvider.notifier).value = true;
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: TestApp(
+          locale: locale,
+          child: PageActivityScope(isActive: active, child: const KagoHome()),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  void confirmStart() {
+    container.read(runTimeProvider.notifier).value = 1000;
+    container.read(confirmedVpnProfileProvider.notifier).started();
+  }
+
+  test(
+    'an automatic VPN start can arrive before account restoration',
+    () async {
+      await login();
+      final selected = container.read(profilesProvider).single;
+      container.dispose();
+      start();
+      profiles.putProfile(selected);
+      expect(container.read(currentProfileIdProvider), selected.id);
+      confirmStart();
+      expect(container.read(confirmedVpnPlanProvider), isNull);
+      await controller.restore();
+      expect(container.read(confirmedVpnPlanProvider), _planKey);
+      await controller.signOut();
+      expect(container.read(confirmedVpnProfileProvider), isNull);
+      expect(container.read(confirmedVpnPlanProvider), isNull);
+    },
+  );
+
+  testWidgets('a hidden account page keeps its tip until the first visit', (
+    tester,
+  ) async {
+    await preferences.enableIntroTips();
+    await tester.runAsync(login);
+    await openAccount(tester, active: false);
+    final hint = AppLocalizations.current.kagoConnectHint;
+    expect(await preferences.shouldShowTip(AppTip.connect), isTrue);
+    expect(find.text(hint), findsNothing);
+    await openAccount(tester);
+    expect(find.text(hint), findsOneWidget);
+    expect(await preferences.shouldShowTip(AppTip.connect), isFalse);
+    await tester.tap(find.byTooltip('Close'));
+    await tester.pumpAndSettle();
+    expect(find.text(hint), findsNothing);
+    expect(find.byTooltip(hint), findsOneWidget);
+    expect(find.byTooltip('Get help with this subscription'), findsOneWidget);
+    expect(
+      find.byTooltip('View or remove devices on this subscription'),
+      findsOneWidget,
+    );
+    await tester.longPress(find.text('Connect'));
+    await tester.pump();
+    expect(find.text(hint), findsOneWidget);
+    expect(setup.started, isNull);
+    await tester.pumpAndSettle(const Duration(seconds: 4));
+  });
+
+  testWidgets(
+    'device limit instructions accompany retry only for a full device list',
+    (tester) async {
+      await tester.runAsync(login);
+      final profile = container.read(profilesProvider).single;
+      profiles.putProfile(
+        profile.copyWith(
+          providerHeaders: {'x-hwid-max-devices-reached': 'true'},
+        ),
+      );
+      await openAccount(tester);
+      final hint = AppLocalizations.current.kagoDeviceLimitHint;
+      expect(find.text(hint), findsOneWidget);
+      expect(find.text('Retry setup'), findsOneWidget);
+      profiles.putProfile(
+        profile.copyWith(providerHeaders: {'x-hwid-not-supported': 'true'}),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text(hint), findsNothing);
+      expect(find.text('Retry setup'), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'paired controls keep icons and localized labels on narrow screens',
+    (tester) async {
+      await tester.runAsync(login);
+      await openAccount(
+        tester,
+        size: const Size(320, 900),
+        locale: const Locale('ru'),
+      );
+      final l = AppLocalizations.current;
+      for (final (label, glyph) in [
+        (l.kagoDeviceList, AppGlyphs.devices),
+        (l.support, AppGlyphs.support),
+      ]) {
+        final button = find.widgetWithText(TextButton, label);
+        expect(button, findsOneWidget);
+        expect(
+          find.descendant(
+            of: button,
+            matching: find.byWidgetPredicate(
+              (w) => w is GlyphIcon && w.glyph == glyph,
+            ),
+          ),
+          findsOneWidget,
+        );
+        expect(tester.getSize(button).height, greaterThanOrEqualTo(48));
+      }
+      expect(find.text(l.renew), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'upgrades offer Quick Settings once, after confirmation, without switching the VPN',
+    (tester) async {
+      when(
+        quickTile.availability,
+      ).thenAnswer((_) async => TileAvailability.requestable);
+      await tester.runAsync(login);
+      await openAccount(tester);
+      final l = AppLocalizations.current;
+      expect(find.text(l.kagoConnectHint), findsNothing);
+      container.read(runTimeProvider.notifier).value = 1000;
+      await tester.pumpAndSettle();
+      expect(find.text(l.kagoQuickSettingsTitle), findsNothing);
+      verifyNever(quickTile.availability);
+      confirmStart();
+      await tester.pumpAndSettle();
+      expect(find.text(l.kagoQuickSettingsTitle), findsOneWidget);
+      expect(find.text(l.add), findsOneWidget);
+      await tester.ensureVisible(find.text(l.kagoQuickSettingsDismiss));
+      await tester.tap(find.text(l.kagoQuickSettingsDismiss));
+      await tester.pumpAndSettle();
+      verifyNever(quickTile.requestAdd);
+      expect(container.read(isStartProvider), isTrue);
+      expect(find.text(l.kagoQuickSettingsTitle), findsNothing);
+      container.read(runTimeProvider.notifier).value = null;
+      await tester.pumpAndSettle();
+      expect(container.read(confirmedVpnPlanProvider), isNull);
+      confirmStart();
+      await tester.pumpAndSettle();
+      expect(find.text(l.kagoQuickSettingsTitle), findsNothing);
+    },
+  );
+
+  testWidgets('a Quick Settings offer below the fold waits until visible', (
+    tester,
+  ) async {
+    when(
+      quickTile.availability,
+    ).thenAnswer((_) async => TileAvailability.requestable);
+    await tester.runAsync(login);
+    await openAccount(tester, size: const Size(400, 420));
+    confirmStart();
+    await tester.pumpAndSettle();
+    expect(await preferences.shouldShowTip(AppTip.quickSettings), isTrue);
+    await tester.ensureVisible(
+      find.text(AppLocalizations.current.kagoQuickSettingsTitle),
+    );
+    await tester.pumpAndSettle();
+    expect(await preferences.shouldShowTip(AppTip.quickSettings), isFalse);
+  });
+
+  for (final result in [TileAddResult.added, TileAddResult.unavailable]) {
+    testWidgets('Quick Settings Add handles ${result.name}', (tester) async {
+      when(
+        quickTile.availability,
+      ).thenAnswer((_) async => TileAvailability.requestable);
+      when(quickTile.requestAdd).thenAnswer((_) async => result);
+      await tester.runAsync(login);
+      await openAccount(tester);
+      confirmStart();
+      await tester.pumpAndSettle();
+      final l = AppLocalizations.current;
+      await tester.ensureVisible(find.text(l.add));
+      await tester.tap(find.text(l.add));
+      await tester.pumpAndSettle();
+      verify(quickTile.requestAdd).called(1);
+      if (result == TileAddResult.unavailable) {
+        expect(find.text(l.kagoQuickSettingsManual), findsOneWidget);
+        expect(find.text(l.add), findsNothing);
+        await tester.ensureVisible(find.text(l.kagoGotIt));
+        await tester.tap(find.text(l.kagoGotIt));
+        await tester.pumpAndSettle();
+      }
+      expect(find.text(l.kagoQuickSettingsTitle), findsNothing);
+      expect(await preferences.shouldShowTip(AppTip.quickSettings), isFalse);
+      expect(container.read(isStartProvider), isTrue);
+    });
+  }
+
+  for (final availability in TileAvailability.values) {
+    testWidgets('handles ${availability.name} Quick Settings tile', (
+      tester,
+    ) async {
+      when(quickTile.availability).thenAnswer((_) async => availability);
+      when(
+        quickTile.requestAdd,
+      ).thenAnswer((_) async => TileAddResult.declined);
+      await tester.runAsync(login);
+      await openAccount(tester);
+      confirmStart();
+      await tester.pumpAndSettle();
+      final l = AppLocalizations.current;
+      if (availability == TileAvailability.requestable) {
+        await tester.ensureVisible(find.text(l.add));
+        await tester.tap(find.text(l.add));
+        await tester.pumpAndSettle();
+        verify(quickTile.requestAdd).called(1);
+      } else {
+        if (availability == TileAvailability.manual) {
+          expect(find.text(l.kagoQuickSettingsManual), findsOneWidget);
+          await tester.ensureVisible(find.text(l.kagoGotIt));
+          await tester.tap(find.text(l.kagoGotIt));
+          await tester.pumpAndSettle();
+        }
+        verifyNever(quickTile.requestAdd);
+      }
+      expect(find.text(l.kagoQuickSettingsTitle), findsNothing);
+      expect(container.read(isStartProvider), isTrue);
+    });
+  }
 
   test(
     'guest is opt-in and email success stops it before account sync',
@@ -576,6 +829,35 @@ void main() {
     );
     await tester.pumpAndSettle();
   }
+
+  testWidgets(
+    'removal tip waits for a removable device and help remains after dismissal',
+    (tester) async {
+      await preferences.enableIntroTips();
+      final other = devices.removeLast();
+      await openDevices(tester);
+      final l = AppLocalizations.current;
+      final hint = l.kagoRemoveUnusedDeviceHint;
+      expect(find.text(hint), findsNothing);
+      expect(find.byTooltip(l.kagoHelp), findsNothing);
+      expect(await preferences.shouldShowTip(AppTip.devices), isTrue);
+
+      devices.add(other);
+      await tester.tap(find.byTooltip(l.update));
+      await tester.pumpAndSettle();
+      expect(find.text(hint), findsOneWidget);
+      expect(await preferences.shouldShowTip(AppTip.devices), isFalse);
+      await tester.tap(find.byTooltip(l.close));
+      await tester.pumpAndSettle();
+      expect(find.text(hint), findsNothing);
+      await tester.tap(find.byTooltip(l.kagoHelp));
+      await tester.pumpAndSettle();
+      expect(find.text(hint, findRichText: true), findsOneWidget);
+      await tester.tap(find.text(l.kagoGotIt));
+      await tester.pumpAndSettle();
+      expect(requests.where((r) => r.method == 'DELETE'), isEmpty);
+    },
+  );
 
   testWidgets(
     'device list can recover from failure and clears on plan removal',

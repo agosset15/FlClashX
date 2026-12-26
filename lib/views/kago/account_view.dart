@@ -5,12 +5,15 @@ import 'package:fl_clash/features/kago/account.dart';
 import 'package:fl_clash/features/kago/cabinet.dart';
 import 'package:fl_clash/features/kago/guest_vpn.dart';
 import 'package:fl_clash/models/models.dart';
+import 'package:fl_clash/plugins/tile.dart';
 import 'package:fl_clash/providers/providers.dart';
+import 'package:fl_clash/providers/vpn_started.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/views/dashboard/dashboard.dart';
 import 'package:fl_clash/views/dashboard/style.dart';
 import 'package:fl_clash/views/kago/support_chat_view.dart';
 import 'package:fl_clash/views/profiles/add.dart';
+import 'package:fl_clash/widgets/contextual_tip.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -18,6 +21,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 part 'devices.dart';
+part 'plan_actions.dart';
+part 'quick_settings.dart';
 part 'sign_in.dart';
 
 void openKagoAccount(BuildContext context) =>
@@ -107,19 +112,29 @@ class _KagoAccountViewState extends ConsumerState<KagoAccountView> {
     final colors = DashboardColors.of(context);
     final ready = ref.watch(initProvider);
     final busy = state.busy || !ready;
+    final canShowTips = !busy && state.error == null && state.signedIn;
+    final confirmed = ref.watch(confirmedVpnPlanProvider);
+    final profiles = ref.watch(profilesProvider);
+    final firstUsable = account?.plans.where((plan) {
+      if (!plan.active) return false;
+      final headers = profileForPlan(profiles, plan)?.headers;
+      return headers != null &&
+          !headers.deviceLimitReached &&
+          !headers.deviceIdUnsupported;
+    }).firstOrNull;
     return CommonScaffold(
-      title: l.kagoAccount,
+      title: ViewScope.isMobileOf(context) ? l.account : l.kagoAccount,
       backgroundColor: colors.page,
       iconActions: [
         if (widget.onDashboard case final open?)
           IconButtonData(
             glyph: AppGlyphs.dashboard,
-            tooltip: l.dashboard,
+            tooltip: l.kagoDashboardHint,
             onPressed: open,
           ),
         IconButtonData(
           glyph: AppGlyphs.support,
-          tooltip: l.support,
+          tooltip: l.kagoGeneralSupportHint,
           onPressed: () =>
               BaseNavigator.push<void>(context, const SupportChatView()),
         ),
@@ -170,7 +185,7 @@ class _KagoAccountViewState extends ConsumerState<KagoAccountView> {
                         ),
                         if (state.signedIn)
                           IconButton(
-                            tooltip: l.update,
+                            tooltip: l.kagoRefreshHint,
                             icon: const GlyphIcon(AppGlyphs.sync),
                             onPressed: busy
                                 ? null
@@ -197,10 +212,22 @@ class _KagoAccountViewState extends ConsumerState<KagoAccountView> {
                           style: AppTextStyle.headline.of(context),
                         ),
                       for (final plan in account.plans)
-                        _PlanCard(
-                          owner: account.id,
-                          plan: plan,
-                          renew: () => _openCabinet(plan.renewalUrl),
+                        Column(
+                          key: ValueKey((account.id, plan.id)),
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            _PlanCard(
+                              owner: account.id,
+                              plan: plan,
+                              showConnectTip:
+                                  canShowTips && plan == firstUsable,
+                              renew: () => _openCabinet(plan.renewalUrl),
+                            ),
+                            if (canShowTips &&
+                                plan.active &&
+                                confirmed == (user: account.id, id: plan.id))
+                              const _QuickSettingsTip(),
+                          ],
                         ),
                     ],
                     if (state.signedIn) ...[
@@ -267,10 +294,12 @@ class _PlanCard extends ConsumerWidget {
   const _PlanCard({
     required this.owner,
     required this.plan,
+    required this.showConnectTip,
     required this.renew,
   });
   final int owner;
   final KagoPlan plan;
+  final bool showConnectTip;
   final VoidCallback renew;
 
   @override
@@ -290,6 +319,12 @@ class _PlanCard extends ConsumerWidget {
         ? l.deviceIdUnsupportedTitle
         : null;
     final canUse = profile != null && plan.active && refusal == null;
+    final canRetry =
+        !canUse &&
+        !inUse &&
+        plan.active &&
+        profile?.headers.deviceIdUnsupported != true &&
+        !busy;
     final date = MaterialLocalizations.of(
       context,
     ).formatShortDate(plan.expires.toLocal());
@@ -302,143 +337,156 @@ class _PlanCard extends ConsumerWidget {
             'LIMITED' => l.kagoLimited,
             _ => l.kagoInactive,
           };
-    return Container(
-      padding: const EdgeInsets.all(22),
-      decoration: const ShapeDecoration(
-        shape: AppShape.xl,
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Color(0xff111e39), Color(0xff193661), Color(0xff20449e)],
-        ),
-      ),
-      child: Column(
-        spacing: 12,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-              decoration: const ShapeDecoration(
-                shape: AppShape.full,
-                color: Colors.white10,
-              ),
-              child: Text(
-                status,
-                style: AppTextStyle.footnote
-                    .of(context, emphasized: true)
-                    .copyWith(
-                      color: plan.active
-                          ? const Color(0xff84efb3)
-                          : const Color(0xffffdf90),
+    final badgeColor = plan.active
+        ? const Color(0xff97f5ca)
+        : const Color(0xffffdf90);
+    final connectHint = inUse
+        ? l.kagoDisconnectHint
+        : running
+        ? l.kagoSwitchHint
+        : l.kagoConnectHint;
+    return CustomPaint(
+      painter: const _PlanBackground(),
+      child: Padding(
+        padding: const EdgeInsets.all(18),
+        child: Column(
+          spacing: 12,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 5,
+                ),
+                decoration: const ShapeDecoration(
+                  shape: AppShape.full,
+                  color: Colors.white10,
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  spacing: 6,
+                  children: [
+                    GlyphIcon(
+                      plan.active ? AppGlyphs.verified : AppGlyphs.warning,
+                      color: badgeColor,
+                      size: 17,
                     ),
+                    Flexible(
+                      child: Text(
+                        status,
+                        style: AppTextStyle.footnote
+                            .of(context, emphasized: true)
+                            .copyWith(color: badgeColor),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
-          ),
-          Text(
-            plan.name,
-            style: AppTextStyle.title1
-                .of(context, emphasized: true)
-                .copyWith(color: Colors.white),
-          ),
-          if (inUse)
             Text(
-              ref.watch(suspendProvider)
-                  ? l.suspended
-                  : getTimeText(ref.watch(runTimeProvider)),
-              style: AppTextStyle.headline
+              plan.name,
+              style: AppTextStyle.title1
+                  .of(context, emphasized: true)
+                  .copyWith(color: Colors.white),
+            ),
+            if (inUse) const _ConnectionTime(),
+            Text(
+              [
+                if (plan.unlimitedTime) l.infiniteTime else l.kagoUntil(date),
+                if (plan.devices > 0) l.kagoDevices(plan.devices),
+              ].join('  ·  '),
+              style: AppTextStyle.callout
                   .of(context)
                   .copyWith(color: Colors.white),
             ),
-          Text(
-            [
-              if (plan.unlimitedTime) l.infiniteTime else l.kagoUntil(date),
-              if (plan.devices > 0) l.kagoDevices(plan.devices),
-            ].join('  ·  '),
-            style: AppTextStyle.callout
-                .of(context)
-                .copyWith(color: Colors.white),
-          ),
-          if (refusal != null)
-            Text(
-              refusal,
-              style: AppTextStyle.body
-                  .of(context)
-                  .copyWith(color: Colors.white),
-            ),
-          if (usage != null && plan.limitBytes > 0) ...[
-            Text(
-              '${l.usedTraffic}  ${dashboardQuota(usage)} / ${dashboardQuota(plan.limitBytes)}',
-              style: AppTextStyle.subheadline
-                  .of(context)
-                  .copyWith(color: Colors.white),
-            ),
-            LinearProgressIndicator(
-              value: (usage / plan.limitBytes).clamp(0.0, 1.0),
-              backgroundColor: Colors.white24,
-              color: const Color(0xff84efb3),
-            ),
-          ],
-          if (canUse || inUse)
-            FilledButton(
-              style: FilledButton.styleFrom(
-                backgroundColor: Colors.white,
-                foregroundColor: const Color(0xff142846),
-                minimumSize: const Size(0, 50),
+            if (refusal != null)
+              Text(
+                refusal,
+                style: AppTextStyle.body
+                    .of(context)
+                    .copyWith(color: Colors.white),
               ),
-              onPressed: () {
-                final action = ref.read(commonActionProvider.notifier);
-                if (inUse) {
-                  action.toggleRunning();
-                } else if (plan.active) {
-                  action.connectProfile(profile.id);
-                }
-              },
-              child: Text(
-                inUse
-                    ? l.kagoDisconnect
-                    : running
-                    ? l.switchProfile
-                    : l.kagoConnect,
+            if (canRetry && profile?.headers.deviceLimitReached == true)
+              Text(
+                l.kagoDeviceLimitHint,
+                style: AppTextStyle.subheadline
+                    .of(context)
+                    .copyWith(color: Colors.white),
               ),
-            )
-          else if (plan.active &&
-              profile?.headers.deviceIdUnsupported != true &&
-              !busy)
-            OutlinedButton(
-              style: OutlinedButton.styleFrom(foregroundColor: Colors.white),
-              onPressed: () => ref.read(kagoProvider.notifier).retryPlan(key),
-              child: Text(l.kagoRetrySetup),
-            ),
-          Wrap(
-            alignment: WrapAlignment.spaceBetween,
-            children: [
-              TextButton(
-                style: TextButton.styleFrom(foregroundColor: Colors.white),
-                onPressed: () => BaseNavigator.push<void>(
-                  context,
-                  KagoDevicesView(plan: key),
-                ),
-                child: Text(l.kagoDeviceList),
+            if (usage != null && plan.limitBytes > 0) ...[
+              Text(
+                '${l.usedTraffic}  ${dashboardQuota(usage)} / ${dashboardQuota(plan.limitBytes)}',
+                style: AppTextStyle.subheadline
+                    .of(context)
+                    .copyWith(color: Colors.white),
               ),
-              if (plan.canRenew)
-                TextButton(
-                  style: TextButton.styleFrom(foregroundColor: Colors.white),
-                  onPressed: renew,
-                  child: Text(plan.trial ? l.kagoPlans : l.renew),
-                ),
-              TextButton(
-                style: TextButton.styleFrom(foregroundColor: Colors.white),
-                onPressed: () => BaseNavigator.push<void>(
-                  context,
-                  SupportChatView(plan: key),
-                ),
-                child: Text(l.support),
+              LinearProgressIndicator(
+                value: (usage / plan.limitBytes).clamp(0.0, 1.0),
+                backgroundColor: Colors.white24,
+                color: const Color(0xff84efb3),
               ),
             ],
-          ),
-        ],
+            if (canUse || inUse)
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (showConnectTip && !running)
+                    ContextualTip(
+                      tip: AppTip.connect,
+                      message: connectHint,
+                      backgroundColor: const Color(0x660c1a36),
+                      foregroundColor: Colors.white,
+                    ),
+                  Tooltip(
+                    message: connectHint,
+                    child: FilledButton.icon(
+                      style: FilledButton.styleFrom(
+                        backgroundColor: Colors.white,
+                        foregroundColor: const Color(0xff142846),
+                        minimumSize: const Size(0, 50),
+                      ),
+                      onPressed: () {
+                        final action = ref.read(commonActionProvider.notifier);
+                        if (inUse) {
+                          action.toggleRunning();
+                        } else if (plan.active) {
+                          action.connectProfile(profile.id);
+                        }
+                      },
+                      icon: GlyphIcon(
+                        running && !inUse ? AppGlyphs.swap : AppGlyphs.power,
+                        fill: 1,
+                        size: 20,
+                      ),
+                      label: Text(
+                        inUse
+                            ? l.kagoDisconnect
+                            : running
+                            ? l.switchProfile
+                            : l.kagoConnect,
+                      ),
+                    ),
+                  ),
+                ],
+              )
+            else if (canRetry)
+              OutlinedButton(
+                style: OutlinedButton.styleFrom(foregroundColor: Colors.white),
+                onPressed: () => ref.read(kagoProvider.notifier).retryPlan(key),
+                child: Text(l.kagoRetrySetup),
+              ),
+            _PlanActions(plan: key),
+            if (plan.canRenew)
+              TextButton.icon(
+                style: _planActionStyle(context),
+                icon: const GlyphIcon(AppGlyphs.openExternal, size: 19),
+                onPressed: renew,
+                label: Text(plan.trial ? l.kagoPlans : l.renew),
+              ),
+          ],
+        ),
       ),
     );
   }

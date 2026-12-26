@@ -99,6 +99,14 @@ class _KagoDevicesViewState extends ConsumerState<KagoDevicesView> {
       );
     }
     final result = ref.watch(_devicesProvider(widget.plan));
+    final data = result.value;
+    final canRemove =
+        data != null &&
+        !result.isLoading &&
+        !result.hasError &&
+        !_removing &&
+        _failure == null &&
+        data.devices.any((device) => !device.matches(data.localId));
     return CommonScaffold(
       title: l.kagoDeviceList,
       iconActions: [
@@ -109,7 +117,7 @@ class _KagoDevicesViewState extends ConsumerState<KagoDevicesView> {
         ),
         IconButtonData(
           glyph: AppGlyphs.support,
-          tooltip: l.support,
+          tooltip: l.kagoPlanSupportHint,
           onPressed: () => BaseNavigator.push<void>(
             context,
             SupportChatView(plan: widget.plan),
@@ -132,9 +140,33 @@ class _KagoDevicesViewState extends ConsumerState<KagoDevicesView> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   spacing: 16,
                   children: [
-                    Text(
-                      plan.name,
-                      style: AppTextStyle.title2.of(context, emphasized: true),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        if (canRemove)
+                          ContextualTip(
+                            tip: AppTip.devices,
+                            message: l.kagoRemoveUnusedDeviceHint,
+                          ),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                plan.name,
+                                style: AppTextStyle.title2.of(
+                                  context,
+                                  emphasized: true,
+                                ),
+                              ),
+                            ),
+                            if (canRemove)
+                              TipHelpButton(
+                                title: l.kagoDeviceList,
+                                message: l.kagoRemoveUnusedDeviceHint,
+                              ),
+                          ],
+                        ),
+                      ],
                     ),
                     if (_removing || result.isLoading)
                       const LinearProgressIndicator(),
@@ -147,7 +179,7 @@ class _KagoDevicesViewState extends ConsumerState<KagoDevicesView> {
                             : CabinetError.unavailable,
                         retry: _reload,
                       )
-                    else if (result.value case final data?) ...[
+                    else if (data != null) ...[
                       if (plan.devices > 0)
                         Text(
                           '${l.kagoDeviceList}  ${data.devices.length} / ${plan.devices}',

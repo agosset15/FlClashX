@@ -14,6 +14,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
+import '../helpers/preferences.dart';
 import '../helpers/test_app.dart';
 import '../helpers/test_profiles.dart';
 
@@ -22,6 +23,7 @@ void main() {
   proxiesBarTests();
   oneGroupTests();
   proxyDescriptionTests();
+  proxyHelpTests();
   testWidgets('a group description takes the place of the location it '
       'picked, which shows only without one', (tester) async {
     tester.view.physicalSize = const Size(500, 1000);
@@ -580,6 +582,104 @@ void proxiesBarTests() {
   });
 }
 
+void proxyHelpTests() {
+  const servers = [Proxy(name: 'A', type: 'ss'), Proxy(name: 'B', type: 'ss')];
+  const groups = [
+    Group(name: 'Balance', type: GroupType.LoadBalance, all: servers),
+    Group(name: 'Empty', type: GroupType.Selector),
+    Group(name: 'Manual', type: GroupType.Selector, all: servers),
+    Group(name: 'Auto', type: GroupType.URLTest, all: servers),
+    Group(name: 'Backup', type: GroupType.Fallback, all: servers),
+  ];
+
+  Future<void> pumpGroups(WidgetTester tester, ProxiesType type) async {
+    tester.view.physicalSize = const Size(500, 1100);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await mockPreferences();
+    await preferences.enableIntroTips();
+    addTearDown(() => mockPreferences());
+    final profile = Profile.normal().copyWith(
+      currentGroupName: 'Balance',
+      unfoldSet: {'Balance', 'Empty', 'Auto', 'Backup'},
+    );
+    final container = ProviderContainer(
+      overrides: [
+        profilesProvider.overrideWith(() => TestProfiles([profile])),
+        currentProfileIdProvider.overrideWithBuild((_, _) => profile.id),
+        currentGroupsStateProvider.overrideWithValue(
+          const GroupsState(value: groups),
+        ),
+        groupsProvider.overrideWithValue(groups),
+      ],
+    );
+    addTearDown(container.dispose);
+    globalState.container = container;
+    container
+        .read(viewSizeProvider.notifier)
+        .update((_) => const Size(500, 1100));
+    container
+        .read(proxiesStyleSettingProvider.notifier)
+        .update((state) => state.copyWith(type: type));
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const TestApp(child: ProxiesView()),
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('a tip waits for a selectable tab and help follows the group', (
+    tester,
+  ) async {
+    await pumpGroups(tester, ProxiesType.tab);
+    final l = currentAppLocalizations;
+    final help = find.byTooltip(l.kagoHelp);
+    expect(help, findsNothing);
+    await tester.tap(find.text('Empty'));
+    await tester.pumpAndSettle();
+    expect(help, findsNothing);
+    expect(await preferences.shouldShowTip(AppTip.proxies), isTrue);
+
+    await tester.tap(find.text('Manual'));
+    await tester.pumpAndSettle();
+    expect(find.text(l.kagoSelectServerHint), findsOneWidget);
+    expect(await preferences.shouldShowTip(AppTip.proxies), isFalse);
+    await tester.tap(find.byTooltip(l.close));
+    await tester.pumpAndSettle();
+    expect(find.text(l.kagoSelectServerHint), findsNothing);
+    for (final name in ['Auto', 'Backup']) {
+      await tester.tap(find.text(name));
+      await tester.pumpAndSettle();
+      expect(find.text(l.kagoPreferServerHint), findsNothing);
+      await tester.tap(help);
+      await tester.pumpAndSettle();
+      expect(
+        find.text(l.kagoPreferServerHint, findRichText: true),
+        findsOneWidget,
+      );
+      await tester.tap(find.text(l.kagoGotIt));
+      await tester.pumpAndSettle();
+    }
+  });
+
+  testWidgets(
+    'the list offers one tip and help per expanded selectable group',
+    (tester) async {
+      await pumpGroups(tester, ProxiesType.list);
+      final l = currentAppLocalizations;
+      expect(find.textContaining(l.kagoPreferServerHint), findsOneWidget);
+      expect(find.byTooltip(l.kagoHelp), findsNWidgets(2));
+      await tester.tap(find.byTooltip(l.close));
+      await tester.pumpAndSettle();
+      expect(find.textContaining(l.kagoPreferServerHint), findsNothing);
+      expect(find.byTooltip(l.kagoHelp), findsNWidgets(2));
+    },
+  );
+}
+
 void oneGroupTests() {
   testWidgets('onegroup shows the proxies of the server group alone', (
     tester,
@@ -637,6 +737,17 @@ void oneGroupTests() {
       ),
     );
     final l10n = currentAppLocalizations;
+
+    await tester.pumpAndSettle();
+    expect(find.text(l10n.kagoSelectServerHint), findsNothing);
+    await tester.tap(find.byTooltip(l10n.kagoHelp));
+    await tester.pumpAndSettle();
+    expect(
+      find.text(l10n.kagoSelectServerHint, findRichText: true),
+      findsOneWidget,
+    );
+    await tester.tap(find.text(l10n.kagoGotIt));
+    await tester.pumpAndSettle();
 
     for (final type in ProxiesType.values) {
       container

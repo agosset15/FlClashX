@@ -9,11 +9,23 @@ import 'package:fl_clash/models/models.dart';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+enum AppTip {
+  connect,
+  devices,
+  proxies,
+  quickSettings;
+
+  String get _shownKey => 'tipShown.$name';
+}
+
 class Preferences {
   static Preferences? _instance;
   var _store = ResolveOnce(_open);
 
   Future<bool> get isInit async => await _store.value != null;
+
+  Future<bool> get isEmpty async =>
+      (await _store.value)?.getKeys().isEmpty ?? false;
 
   Preferences._internal();
 
@@ -74,6 +86,27 @@ class Preferences {
   Future<void> setPreChannelTipShown() async {
     final preferences = await _store.value;
     await preferences?.setBool('preChannelTipShown', true);
+  }
+
+  Future<void> enableIntroTips() async {
+    final preferences = await _store.value;
+    await preferences?.setBool(introTipsEnabledKey, true);
+  }
+
+  /// Older installations have no eligibility flag but can still discover
+  /// Quick Settings. Each hint is remembered independently of the account.
+  Future<bool> shouldShowTip(AppTip tip) async {
+    final preferences = await _store.value;
+    if (preferences == null || preferences.containsKey(tip._shownKey)) {
+      return false;
+    }
+    return tip == AppTip.quickSettings ||
+        preferences.get(introTipsEnabledKey) == true;
+  }
+
+  Future<void> markTipShown(AppTip tip) async {
+    final preferences = await _store.value;
+    await preferences?.setBool(tip._shownKey, true);
   }
 
   Future<void> saveShareState(SharedState shareState) async {

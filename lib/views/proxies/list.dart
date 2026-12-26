@@ -11,6 +11,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'card.dart';
 import 'common.dart';
+import 'selection_help.dart';
 
 const _headerInset = 10.0;
 const _headerButtonInset = 4.0;
@@ -29,6 +30,7 @@ class ProxiesListView extends ConsumerStatefulWidget {
 
 class _ProxiesListViewState extends ConsumerState<ProxiesListView> {
   late final ScrollController _controller;
+  final _tipKey = GlobalKey();
   int _columns = 1;
   int _groupColumns = 1;
   double _gap = 0;
@@ -60,7 +62,10 @@ class _ProxiesListViewState extends ConsumerState<ProxiesListView> {
     final state = ref.read(proxiesListStateProvider);
     final offsets = <double>[];
     final rowExtent = getRowExtent(state.proxyCardType);
-    final columnOffsets = List.filled(_groupColumns, 0.0);
+    final columnOffsets = List.filled(
+      _groupColumns,
+      _tipKey.currentContext?.size?.height ?? 0.0,
+    );
     for (final (index, group) in state.groups.indexed) {
       final column = index % _groupColumns;
       offsets.add(columnOffsets[column]);
@@ -197,6 +202,25 @@ class _ProxiesListViewState extends ConsumerState<ProxiesListView> {
                   slivers: [
                     PinnedHeaderSliver(
                       child: SizedBox(height: context.contentTopPadding),
+                    ),
+                    SliverToBoxAdapter(
+                      child: Consumer(
+                        key: _tipKey,
+                        builder: (context, ref, _) {
+                          final expanded = ref.watch(unfoldSetProvider);
+                          for (final group in groups) {
+                            if (!expanded.contains(group.name)) continue;
+                            final hint = selectionHint(context, group);
+                            if (hint == null) continue;
+                            return ProxySelectionTip(
+                              message: groups.length == 1
+                                  ? hint
+                                  : '${group.name}\n$hint',
+                            );
+                          }
+                          return const SizedBox.shrink();
+                        },
+                      ),
                     ),
                     SliverPadding(
                       padding: const EdgeInsets.symmetric(
@@ -666,6 +690,7 @@ class ListHeader extends ConsumerWidget {
               ),
             ),
             _GroupActions(
+              hint: isExpand ? selectionHint(context, group) : null,
               isExpand: isExpand,
               isDelayTesting: isDelayTesting,
               timedOut: groupDelay != null && groupDelay < 0,
@@ -841,6 +866,7 @@ class _GroupSubtitle extends ConsumerWidget {
 
 class _GroupActions extends StatelessWidget {
   const _GroupActions({
+    required this.hint,
     required this.isExpand,
     required this.isDelayTesting,
     required this.timedOut,
@@ -850,6 +876,7 @@ class _GroupActions extends StatelessWidget {
 
   final bool isExpand;
   final bool isDelayTesting;
+  final String? hint;
 
   /// The group's own last test timed out, the count the dashboard's proxy
   /// group card reports.
@@ -864,6 +891,10 @@ class _GroupActions extends StatelessWidget {
       size: TonalButtonSize.compact,
       child: Row(
         children: [
+          if (hint case final message?) ...[
+            ProxySelectionHelpButton(message: message),
+            const SizedBox(width: 6),
+          ],
           IconButton(
             tooltip: timedOut
                 ? '${appLocalizations.timeout} · ${appLocalizations.delayTest}'

@@ -7,6 +7,7 @@ import 'package:fl_clash/widgets/widgets.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'selection_help.dart';
 import 'setting.dart';
 import 'tab.dart';
 
@@ -147,6 +148,10 @@ class _ProxiesViewState extends ConsumerState<ProxiesView> {
     final isLoading = ref.watch(loadingProvider(LoadingTag.proxies));
     final picker = widget.picker;
     final oneGroup = ref.watch(oneGroupProvider);
+    final serverGroup = oneGroup ? ProxiesOneGroupView.serverGroup(ref) : null;
+    final hint = serverGroup == null
+        ? null
+        : selectionHint(context, serverGroup);
     final primaryAction = _buildPrimaryAction();
     final mode = ref.watch(
       patchClashConfigProvider.select((state) => state.mode),
@@ -191,7 +196,21 @@ class _ProxiesViewState extends ConsumerState<ProxiesView> {
         if (!_isTab && !picker && !oneGroup) _buildFoldAllAction(),
       ],
       menuItems: picker ? const [] : _buildMenuItems(context),
-      title: context.appLocalizations.proxies,
+      title: appLocalizations.proxies,
+      // The one-group layout has no group strip or header for the help button.
+      titleWidget: hint == null
+          ? null
+          : Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Flexible(child: Text(appLocalizations.proxies)),
+                const SizedBox(width: 8),
+                TonalButtonTheme(
+                  size: TonalButtonSize.section,
+                  child: ProxySelectionHelpButton(message: hint),
+                ),
+              ],
+            ),
       searchState: AppBarSearchState(onSearch: _onSearch),
       body: _pullToTest(
         oneGroup

@@ -1185,15 +1185,30 @@ class MessageLookup extends MessageLookupByLibrary {
       "Confirma en el bot de KAGO y vuelve aquí.",
     ),
     "kagoConnect": MessageLookupByLibrary.simpleMessage("Conectar"),
+    "kagoConnectHint": MessageLookupByLibrary.simpleMessage(
+      "Toca Conectar para activar la VPN. Si el dispositivo te pide permiso, permite la conexión.",
+    ),
+    "kagoDashboardHint": MessageLookupByLibrary.simpleMessage(
+      "Abrir el panel avanzado",
+    ),
     "kagoDeviceEmpty": MessageLookupByLibrary.simpleMessage(
       "Aún no hay dispositivos registrados en este plan.",
+    ),
+    "kagoDeviceLimitHint": MessageLookupByLibrary.simpleMessage(
+      "En Dispositivos, elimina un dispositivo que ya no uses. Luego toca Reintentar configuración.",
     ),
     "kagoDeviceList": MessageLookupByLibrary.simpleMessage("Dispositivos"),
     "kagoDeviceRemoved": MessageLookupByLibrary.simpleMessage(
       "Dispositivo eliminado",
     ),
     "kagoDevices": m45,
+    "kagoDevicesHint": MessageLookupByLibrary.simpleMessage(
+      "Ver o eliminar dispositivos de esta suscripción",
+    ),
     "kagoDisconnect": MessageLookupByLibrary.simpleMessage("Desconectar"),
+    "kagoDisconnectHint": MessageLookupByLibrary.simpleMessage(
+      "Desconectar la VPN",
+    ),
     "kagoEmail": MessageLookupByLibrary.simpleMessage("Correo electrónico"),
     "kagoEmailError": MessageLookupByLibrary.simpleMessage(
       "Comprueba tu correo o usa Telegram.",
@@ -1204,6 +1219,11 @@ class MessageLookup extends MessageLookupByLibrary {
     "kagoExpired": MessageLookupByLibrary.simpleMessage(
       "Sesión caducada. Vuelve a entrar para sincronizar.",
     ),
+    "kagoGeneralSupportHint": MessageLookupByLibrary.simpleMessage(
+      "Iniciar un chat con el soporte general",
+    ),
+    "kagoGotIt": MessageLookupByLibrary.simpleMessage("Entendido"),
+    "kagoHelp": MessageLookupByLibrary.simpleMessage("Mostrar consejo"),
     "kagoImportError": MessageLookupByLibrary.simpleMessage(
       "No se pudieron añadir algunas suscripciones. Reintenta o contacta con soporte.",
     ),
@@ -1230,15 +1250,45 @@ class MessageLookup extends MessageLookupByLibrary {
     "kagoNotice": MessageLookupByLibrary.simpleMessage(
       "Al iniciar sesión aceptas las condiciones y la política de privacidad.",
     ),
+    "kagoPlanSupportHint": MessageLookupByLibrary.simpleMessage(
+      "Obtener ayuda con esta suscripción",
+    ),
     "kagoPlans": MessageLookupByLibrary.simpleMessage("Ver planes"),
+    "kagoPreferServerHint": MessageLookupByLibrary.simpleMessage(
+      "Toca un servidor para marcarlo como preferido. Vuelve a tocarlo para restablecer la selección automática.",
+    ),
     "kagoPrivacy": MessageLookupByLibrary.simpleMessage("Privacidad"),
+    "kagoQuickSettingsAdded": MessageLookupByLibrary.simpleMessage(
+      "KAGO está en los ajustes rápidos",
+    ),
+    "kagoQuickSettingsDismiss": MessageLookupByLibrary.simpleMessage(
+      "No, gracias",
+    ),
+    "kagoQuickSettingsHint": MessageLookupByLibrary.simpleMessage(
+      "Añade KAGO a los ajustes rápidos para activar o desactivar la VPN sin abrir la aplicación.",
+    ),
+    "kagoQuickSettingsManual": MessageLookupByLibrary.simpleMessage(
+      "Desliza el dedo hacia abajo para abrir los ajustes rápidos. Toca Editar y arrastra KAGO a los botones activos.",
+    ),
+    "kagoQuickSettingsTitle": MessageLookupByLibrary.simpleMessage(
+      "VPN con un toque",
+    ),
+    "kagoRefreshHint": MessageLookupByLibrary.simpleMessage(
+      "Actualizar las suscripciones y los datos de la cuenta",
+    ),
     "kagoRemoveDevice": MessageLookupByLibrary.simpleMessage(
       "Eliminar dispositivo",
     ),
     "kagoRemoveHint": m46,
+    "kagoRemoveUnusedDeviceHint": MessageLookupByLibrary.simpleMessage(
+      "Para liberar una plaza, toca la papelera junto a un dispositivo que ya no uses.",
+    ),
     "kagoResend": MessageLookupByLibrary.simpleMessage("Reenviar código"),
     "kagoRetrySetup": MessageLookupByLibrary.simpleMessage(
       "Reintentar configuración",
+    ),
+    "kagoSelectServerHint": MessageLookupByLibrary.simpleMessage(
+      "Toca un servidor para usarlo.",
     ),
     "kagoSend": MessageLookupByLibrary.simpleMessage(
       "Enviar código por correo",
@@ -1246,6 +1296,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "kagoSent": m47,
     "kagoStorageError": MessageLookupByLibrary.simpleMessage(
       "Almacenamiento seguro no disponible. Desbloquea tu dispositivo y vuelve a intentarlo.",
+    ),
+    "kagoSwitchHint": MessageLookupByLibrary.simpleMessage(
+      "Cambiar la VPN a esta suscripción",
     ),
     "kagoTelegram": MessageLookupByLibrary.simpleMessage("Entrar con Telegram"),
     "kagoTelegramError": MessageLookupByLibrary.simpleMessage(
