@@ -804,6 +804,10 @@ jobs:
     name: Upload to S3
     needs: upload
     runs-on: ubuntu-24.04
+    # Different tags can finish building together. Serialize writes to latest/.
+    concurrency:
+      group: upload-s3
+      queue: max
     permissions:
       contents: read
     steps:
@@ -837,8 +841,43 @@ jobs:
             exit 1
           fi
           gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --dir dist
-          aws s3 cp ./dist/ "${S3_PREFIX%/}/$RELEASE_TAG/" \
-            --recursive --no-progress --endpoint-url "$S3_ENDPOINT_URL" --region "$S3_REGION"
+          s3() {
+            aws s3 "$@" --endpoint-url "$S3_ENDPOINT_URL" --region "$S3_REGION"
+          }
+          root="${S3_PREFIX%/}"
+          release="$root/$RELEASE_TAG/"
+          latest="$root/latest/"
+          s3 cp ./dist/ "$release" --recursive --no-progress
+
+          [[ "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || exit 0
+
+          # A delayed build or rerun of an older tag must not roll back latest/.
+          newest=$(s3 ls "$root/" |
+            awk '$1 == "PRE" && $2 ~ /^v[0-9]+\.[0-9]+\.[0-9]+\/$/ {print $2}' |
+            sort -V | tail -n 1)
+          if [[ -z "$newest" ]]; then
+            echo "::error::No stable release found after uploading $RELEASE_TAG."
+            exit 1
+          fi
+          if [[ "$newest" != "$RELEASE_TAG/" ]]; then
+            echo "::notice::Skipping latest/ for $RELEASE_TAG. Newest stable prefix is $newest"
+            exit 0
+          fi
+
+          copy_options=(--no-progress --metadata-directive REPLACE
+                        --cache-control 'public, max-age=300, must-revalidate')
+          s3 cp "$release" "$latest" --recursive --exclude manifest.json "${copy_options[@]}"
+
+          # Optional builds and the signing key may be absent in this release.
+          s3 ls "$latest" | while read -r _ _ _ name; do
+            if [[ ( "$name" == KAGO-* || "$name" == manifest.json ) && ! -f "./dist/$name" ]]; then
+              s3 rm "$latest$name"
+            fi
+          done
+          if [[ -f ./dist/manifest.json ]]; then
+            s3 cp "${release}manifest.json" "${latest}manifest.json" \
+              --content-type application/json "${copy_options[@]}"
+          fi
 
   aur-publish:
     needs: [ upload ]
