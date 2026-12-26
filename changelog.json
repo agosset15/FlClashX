@@ -2,6 +2,29 @@
   "schemaVersion": 2,
   "versions": [
     {
+      "version": "0.5.16",
+      "tag": "v0.5.16",
+      "date": "2026-12-27",
+      "prerelease": false,
+      "groups": [
+        {
+          "type": "feat",
+          "entries": [
+            {
+              "id": "3dc74cb",
+              "scope": "Account",
+              "text": "The subscription card now has matching Devices and Support buttons with icons. New users get tips for connecting, choosing a server and managing devices. Everyone can open these tips on demand."
+            },
+            {
+              "id": "770b83f",
+              "scope": "Android",
+              "text": "After you connect, KAGO shows a one-time offer to add a VPN switch to Quick Settings. On Android 13 and later, tap Add. On earlier versions, follow the instructions to add the tile manually."
+            }
+          ]
+        }
+      ]
+    },
+    {
       "version": "0.5.15",
       "tag": "v0.5.15",
       "date": "2026-12-26",
