@@ -131,25 +131,41 @@ class ServicePlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
         commandRevision = call.arguments as? Int ?: commandRevision
         val revision = commandRevision
         // Acknowledge the command immediately. Consent and service startup can finish much later.
-        ServiceState.requestStart { request ->
+        val outcome = ServiceState.requestStart { request ->
             scope.launch(Dispatchers.Main) {
                 if (revision == commandRevision && ServiceState.captureRequestToken() === request) {
                     channel.invokeMethod("vpnStarted", revision)
                 }
             }
         }
+        reportOutcome(revision, outcome)
         result.success(true)
+    }
+
+    private fun reportOutcome(revision: Int, outcome: kotlinx.coroutines.Deferred<Boolean>) {
+        scope.launch(Dispatchers.Main) {
+            val started = runCatching { outcome.await() }.getOrNull() ?: return@launch
+            if (revision == commandRevision) {
+                channel.invokeMethod(if (started) "runConfirmed" else "runFailed", revision)
+            }
+        }
     }
 
     private fun stop(call: MethodCall, result: MethodChannel.Result) {
         commandRevision = call.arguments as? Int ?: commandRevision
-        ServiceState.requestStop()
+        val revision = commandRevision
+        val outcome = ServiceState.requestStop()
+        scope.launch(Dispatchers.Main) {
+            if (runCatching { outcome.await() }.getOrNull() == true && revision == commandRevision) {
+                channel.invokeMethod("stopConfirmed", revision)
+            }
+        }
         result.success(true)
     }
 
     private fun restart(call: MethodCall, result: MethodChannel.Result) {
         commandRevision = call.arguments as? Int ?: commandRevision
-        ServiceState.requestRestart()
+        reportOutcome(commandRevision, ServiceState.requestRestart())
         result.success(true)
     }
 

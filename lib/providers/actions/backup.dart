@@ -13,7 +13,9 @@ class BackupAction extends _$BackupAction {
 
   Future<bool> backup(BackupDelivery deliver) {
     return _withWorkDir((workDir) async {
-      return deliver(await _createArchive(workDir));
+      final ok = await deliver(await _createArchive(workDir));
+      if (ok) telemetry.track(AnalyticsEvent.backupCreated);
+      return ok;
     });
   }
 
@@ -40,6 +42,7 @@ class BackupAction extends _$BackupAction {
       final profileId = ref.read(currentProfileIdProvider);
       await applyRestore(data, option, stagingDirPath: stagingDirPath);
       _applyRestored(profileId);
+      telemetry.track(AnalyticsEvent.backupRestored);
       return true;
     });
   }

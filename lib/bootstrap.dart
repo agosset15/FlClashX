@@ -5,24 +5,25 @@ import 'package:dynamic_color/dynamic_color.dart';
 import 'package:fl_clash/common/boot_guard.dart';
 import 'package:fl_clash/common/boot_record.dart';
 import 'package:fl_clash/common/common.dart';
-import 'package:fl_clash/common/system_notification.dart';
 import 'package:fl_clash/common/launch.dart';
 import 'package:fl_clash/common/migration.dart';
+import 'package:fl_clash/common/system_notification.dart';
 import 'package:fl_clash/common/tray.dart';
 import 'package:fl_clash/common/window.dart';
 import 'package:fl_clash/database/database.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/l10n/l10n.dart';
 import 'package:fl_clash/models/models.dart';
-import 'package:fl_clash/providers/providers.dart';
-import 'package:fl_clash/state.dart';
 import 'package:fl_clash/pages/stable_import.dart';
+import 'package:fl_clash/providers/providers.dart';
+import 'package:fl_clash/services/telemetry/telemetry_service.dart';
+import 'package:fl_clash/state.dart';
 import 'package:fl_clash/views/disclaimer.dart';
 import 'package:fl_clash/views/navigation.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_color_utilities/palettes/tonal_palette.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
 class Bootstrap {
@@ -105,7 +106,10 @@ class Bootstrap {
       abandon: abandonStableImport,
     );
     globalState.packageInfo = await PackageInfo.fromPlatform();
-    var config = await migration.run();
+    var config = await telemetry.measure(
+      Operation.databaseMigration,
+      migration.run,
+    );
     _bootDecision = await bootGuard.evaluate(
       profileId: config.currentProfileId,
     );
@@ -136,7 +140,10 @@ class Bootstrap {
           darkSeed: dynamicColor.darkSeed,
           accentColor: dynamicColor.accentColor,
         );
-    final profiles = await database.profilesDao.query().get();
+    final profiles = await telemetry.measure(
+      Operation.databaseInitialize,
+      () => database.profilesDao.query().get(),
+    );
     container.read(profilesProvider.notifier).reorder(profiles);
     await AppLocalizations.load(
       getLocaleForString(config.appSettingProps.locale) ??

@@ -103,6 +103,18 @@ class CommonAction extends _$CommonAction {
   /// The provider's update manifest for this channel, when its header names
   /// one; it then stands in for GitHub as the update source.
   Future<Map<String, dynamic>?> checkForUpdate() async {
+    telemetry.track(AnalyticsEvent.updateCheckStarted);
+    try {
+      final result = await _checkForUpdate();
+      if (result != null) telemetry.track(AnalyticsEvent.updateAvailable);
+      return result;
+    } catch (error, stack) {
+      telemetry.capture(error, stack, Operation.updateCheck);
+      rethrow;
+    }
+  }
+
+  Future<Map<String, dynamic>?> _checkForUpdate() async {
     final headers = ref.read(currentProfileProvider)?.headers;
     final manifestUrl = globalState.isPre
         ? headers?.preUpdateManifestUrl

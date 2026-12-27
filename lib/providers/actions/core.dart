@@ -7,6 +7,7 @@ class CoreAction extends _$CoreAction {
   static const crashRestartLimit = 2;
   static const crashRestartWindow = Duration(seconds: 5);
 
+  bool _initialized = false;
   int _requestedRestartRevision = 0;
   Future<bool>? _restartOperation;
   int _restartsBegun = 0;
@@ -28,9 +29,21 @@ class CoreAction extends _$CoreAction {
 
     final version = ref.read(versionProvider);
     if (!isInit) {
-      final res = await _core.init(version);
+      final res = await telemetry.measure(
+        Operation.coreInitialize,
+        () => _core.init(version),
+      );
+      _initialized = res;
+      if (!res) {
+        telemetry.capture(
+          StateError('core init'),
+          StackTrace.current,
+          Operation.coreInitialize,
+        );
+      }
       commonPrint.log('init result: $res');
     } else {
+      _initialized = true;
       await ref.read(proxiesActionProvider.notifier).updateGroups();
       await ref.read(providersProvider.notifier).syncProviders();
     }
@@ -44,9 +57,13 @@ class CoreAction extends _$CoreAction {
     final restartsBegun = _restartsBegun;
     ref.read(coreStatusProvider.notifier).value = CoreStatus.connecting;
     try {
-      final result = await startLifecycle();
+      final result = await telemetry.measure(
+        Operation.coreStart,
+        startLifecycle,
+      );
       await _applyLifecycleResult(result);
-    } catch (error) {
+    } catch (error, stack) {
+      telemetry.capture(error, stack, Operation.coreStart);
       // A restart begun since, such as one answering a crash in init, owns it.
       if (restartsBegun != _restartsBegun) {
         return;
@@ -75,6 +92,7 @@ class CoreAction extends _$CoreAction {
     }
     ref.read(coreStatusProvider.notifier).value = CoreStatus.connected;
     await initCore();
+    if (_initialized) telemetry.track(AnalyticsEvent.coreStarted);
     return true;
   }
 
@@ -104,6 +122,21 @@ class CoreAction extends _$CoreAction {
         (restartedAt != null &&
             currentTime().difference(restartedAt) < crashRestartWindow);
     _failedRestarts = restartFailed ? _failedRestarts + 1 : 0;
+    final category = reason.contains('panic:')
+        ? Failure.corePanic
+        : Failure.coreExit;
+    telemetry.track(
+      AnalyticsEvent.coreCrashed,
+      failure: category,
+      retries: _failedRestarts,
+    );
+    telemetry.capture(
+      category,
+      StackTrace.current,
+      Operation.coreCrash,
+      failure: category,
+      retries: _failedRestarts,
+    );
     _unansweredCrash = reason;
     if (_answeringCrashes) {
       return;
@@ -117,6 +150,18 @@ class CoreAction extends _$CoreAction {
       ) {
         _unansweredCrash = null;
         if (_failedRestarts >= crashRestartLimit) {
+          telemetry.capture(
+            Failure.restartLimit,
+            StackTrace.current,
+            Operation.coreRestart,
+            failure: Failure.restartLimit,
+            retries: _failedRestarts,
+          );
+          telemetry.track(
+            AnalyticsEvent.coreRecoveryFailed,
+            failure: Failure.restartLimit,
+            retries: _failedRestarts,
+          );
           commonPrint.log(
             '$crashRestartLimit restarts in a row did not keep the Core up for '
             '${crashRestartWindow.inSeconds}s, leaving it down: $crash',
@@ -131,14 +176,44 @@ class CoreAction extends _$CoreAction {
         // restartCore() joins a restart under way instead of relaunching.
         await _restartOperation?.catchError((_) => false);
         final running = ref.read(setupActionProvider.notifier).requestedRunning;
+        final attempt = telemetry.attempt(
+          Operation.coreRestart,
+          AnalyticsEvent.coreRestartAttempt,
+          retries: _failedRestarts + 1,
+        );
         _restartingAfterCrash = true;
         try {
-          await restartCore(running: running);
+          final restored = await restartCore(running: running);
+          if (restored && _initialized && _unansweredCrash == null) {
+            attempt.end(AnalyticsEvent.coreRecovered);
+          } else {
+            telemetry.capture(
+              StateError('core recovery'),
+              StackTrace.current,
+              Operation.coreRestart,
+              retries: _failedRestarts + 1,
+            );
+            attempt.end(
+              AnalyticsEvent.coreRecoveryFailed,
+              failure: Failure.unexpected,
+            );
+          }
           _crashRestartedAt = currentTime();
-        } catch (error) {
+        } catch (error, stack) {
           if (error case DesktopCoreFailure(phase: DesktopCorePhase.closed)) {
+            attempt.end(null, failure: Failure.cancelled);
             return;
           }
+          attempt.end(
+            AnalyticsEvent.coreRecoveryFailed,
+            failure: Failure.unexpected,
+          );
+          telemetry.capture(
+            error,
+            stack,
+            Operation.coreRestart,
+            retries: _failedRestarts + 1,
+          );
           if (_unansweredCrash == null) {
             _failedRestarts++;
             _unansweredCrash = compactError(error);
@@ -235,7 +310,10 @@ class CoreAction extends _$CoreAction {
         ? setupAction.requestedRunning == true
         : runRequested ?? (wasRunning || ref.read(isStartProvider));
     if (running) {
-      return setupAction.setRunning(true, initialize: true);
+      return VpnAttempt.from(
+        Trigger.recovery,
+        () => setupAction.setRunning(true, initialize: true),
+      );
     }
     if (ref.read(isStartProvider)) {
       await globalState.safeRun(() => setupAction.setRunning(false));

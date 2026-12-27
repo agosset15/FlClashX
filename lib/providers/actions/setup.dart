@@ -25,7 +25,9 @@ class _RunRequest {
   final DateTime? previousStartTime;
   final bool undoesFailedStart;
 
-  const _RunRequest({
+  bool listenerConfirmed = false;
+  VpnAttempt? attempt;
+  _RunRequest({
     required this.running,
     required this.initialize,
     required this.resume,
@@ -201,7 +203,10 @@ class SetupAction extends _$SetupAction {
       globalState.lastConfigMd5 = appliedMd5;
       await _run(true, initialize: true, resume: true);
     } else if (ref.read(appSettingProvider).autoRun) {
-      await setRunning(true, initialize: true);
+      await VpnAttempt.from(
+        Trigger.startup,
+        () => setRunning(true, initialize: true),
+      );
     } else {
       await globalState.safeRun(() => applyProfile(force: true));
     }
@@ -230,7 +235,11 @@ class SetupAction extends _$SetupAction {
         return true;
       }
     }
-    return _run(running, initialize: running && initialize);
+    return _run(
+      running,
+      initialize: running && initialize,
+      trigger: VpnAttempt.source,
+    );
   }
 
   Future<void> startGuest(String yaml) async {
@@ -262,7 +271,11 @@ class SetupAction extends _$SetupAction {
         ref.read(authorizedTunEnableProvider) !=
             TunAuthorizationState.authorized) {
       final code = await authorizeCore();
-      if (code == AuthorizeCode.error) throw StateError('TUN denied');
+      if (code == AuthorizeCode.error) {
+        telemetry.track(AnalyticsEvent.vpnPermissionDenied);
+        VpnAttempt.active?.fail(Failure.permissionDenied);
+        throw StateError('TUN denied');
+      }
       ref.read(authorizedTunEnableProvider.notifier).value =
           TunAuthorizationState.authorized;
       if (code == AuthorizeCode.success || _tunMissed) {
@@ -302,6 +315,7 @@ class SetupAction extends _$SetupAction {
     bool running, {
     required bool initialize,
     bool resume = false,
+    Trigger trigger = Trigger.manual,
     bool undoesFailedStart = false,
   }) {
     final request = _RunRequest(
@@ -316,7 +330,71 @@ class SetupAction extends _$SetupAction {
     if (request.initialize) {
       globalState.needInitStatus = false;
     }
-    return running ? _start(request) : _stop(request);
+    if (resume || undoesFailedStart) {
+      return running ? _start(request) : _stop(request);
+    }
+    if (!running) {
+      VpnAttempt.active?.cancel();
+      return telemetry.measure(Operation.vpnStop, () async {
+        final stopped = await _stop(request);
+        if (!system.isAndroid &&
+            stopped &&
+            _isCurrent(request) &&
+            request.listenerConfirmed) {
+          telemetry.track(AnalyticsEvent.vpnStop);
+        }
+        return stopped;
+      });
+    }
+    if (_guest) {
+      request.attempt = VpnAttempt.active;
+      return _start(request);
+    }
+    final attempt = request.attempt = VpnAttempt.start(
+      trigger,
+      android: system.isAndroid,
+    );
+    return _observeStart(request, attempt);
+  }
+
+  Future<bool> _observeStart(_RunRequest request, VpnAttempt? attempt) async {
+    try {
+      final applied = await _start(request);
+      if (!_isCurrent(request) &&
+          _latestRunRequest?.undoesFailedStart != true) {
+        attempt?.cancel();
+      } else if (!applied) {
+        attempt?.fail();
+      } else if (!request.listenerConfirmed) {
+        attempt?.cancel();
+      } else if (attempt != null &&
+          coreNeedsAuthorization &&
+          ref.read(patchClashConfigProvider).tun.enable) {
+        unawaited(_checkTun(request, attempt));
+      } else {
+        attempt?.accept();
+      }
+      return applied;
+    } catch (error, stack) {
+      attempt?.fail(TelemetrySanitizer.category(error));
+      telemetry.capture(error, stack, Operation.vpnStart);
+      rethrow;
+    }
+  }
+
+  Future<void> _checkTun(_RunRequest request, VpnAttempt attempt) async {
+    try {
+      final failed = await confirmTunFailed();
+      if (!_isCurrent(request)) {
+        attempt.cancel();
+      } else if (failed) {
+        attempt.fail();
+      } else {
+        attempt.accept();
+      }
+    } catch (_) {
+      attempt.fail();
+    }
   }
 
   Future<bool> _start(_RunRequest request) async {
@@ -395,13 +473,17 @@ class SetupAction extends _$SetupAction {
       if (ref.read(safeModeProvider)) {
         return true;
       }
-      return _setListening(request.running);
+      final answered = await _setListening(request.running, request.attempt);
+      request.listenerConfirmed = answered;
+      return answered;
     });
   }
 
-  Future<bool> _setListening(bool running) async {
+  Future<bool> _setListening(bool running, [VpnAttempt? attempt]) async {
     final vpnOptions = await ref.read(vpnOptionsProvider.future);
-    final answered = await setCoreRunning(running);
+    final answered =
+        await (attempt?.bind(() => setCoreRunning(running)) ??
+            setCoreRunning(running));
     ref.read(runningVpnOptionsProvider.notifier).value = running && answered
         ? vpnOptions
         : null;
@@ -446,6 +528,11 @@ class SetupAction extends _$SetupAction {
     _latestRunRequest = request;
     _startTime = null;
     _setLocalRunning(true);
+    final attempt = VpnAttempt.start(
+      Trigger.automatic,
+      reconnect: true,
+      android: system.isAndroid,
+    );
     final bool? answered;
     try {
       answered = await _listenerScheduler.run(() async {
@@ -455,23 +542,29 @@ class SetupAction extends _$SetupAction {
           return null;
         }
         final vpnOptions = await ref.read(vpnOptionsProvider.future);
-        final answered = await restartCoreRunning();
+        final answered =
+            await (attempt?.bind(restartCoreRunning) ?? restartCoreRunning());
         if (answered) {
           ref.read(runningVpnOptionsProvider.notifier).value = vpnOptions;
         }
         return answered;
       });
-    } catch (_) {
+    } catch (error, stack) {
+      attempt?.fail();
+      telemetry.capture(error, stack, Operation.vpnReconnect);
       _keepRunning(request);
       rethrow;
     }
     if (answered == null || !_isCurrent(request)) {
+      attempt?.cancel();
       return;
     }
     if (!answered) {
+      attempt?.fail();
       _keepRunning(request);
       throw _unanswered(CoreMethod.startListener);
     }
+    attempt?.accept();
     _clearTraffic();
   }
 
@@ -662,10 +755,13 @@ class SetupAction extends _$SetupAction {
     bool force = false,
     Future<void> Function()? preloadInvoke,
   }) async {
-    final result = await _runSetup(
-      force: force,
-      silence: silence,
-      preloadInvoke: preloadInvoke,
+    final result = await telemetry.measure(
+      Operation.profileApply,
+      () => _runSetup(
+        force: force,
+        silence: silence,
+        preloadInvoke: preloadInvoke,
+      ),
     );
     return result != _SetupTaskResult.failed;
   }
@@ -1027,6 +1123,8 @@ class SetupAction extends _$SetupAction {
         // that missed the TUN without the authorization now in place.
         return !_tunMissed;
       case AuthorizeCode.error:
+        VpnAttempt.active?.fail(Failure.permissionDenied);
+        telemetry.track(AnalyticsEvent.vpnPermissionDenied);
         authorizationNotifier.value = TunAuthorizationState.none;
         ref
             .read(patchClashConfigProvider.notifier)

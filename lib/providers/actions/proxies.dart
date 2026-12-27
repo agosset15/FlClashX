@@ -419,6 +419,7 @@ class ProxiesAction extends _$ProxiesAction {
     if (!result.changed) {
       return;
     }
+    telemetry.track(AnalyticsEvent.proxySelected);
     try {
       if (ref.read(appSettingProvider).closeConnections) {
         await _core.closeConnections();

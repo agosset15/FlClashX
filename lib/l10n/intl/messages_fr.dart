@@ -2280,6 +2280,23 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "target": MessageLookupByLibrary.simpleMessage("Cible"),
     "tcpConcurrent": MessageLookupByLibrary.simpleMessage("TCP simultané"),
+    "telemetryDecline": MessageLookupByLibrary.simpleMessage("Refuser"),
+    "telemetryErrors": MessageLookupByLibrary.simpleMessage(
+      "Rapports d’erreur",
+    ),
+    "telemetryErrorsDesc": MessageLookupByLibrary.simpleMessage(
+      "Facilite la détection et la correction des erreurs. Les rapports peuvent inclure des données techniques sur le système, la version de KAGO et la panne.",
+    ),
+    "telemetryPrivacy": MessageLookupByLibrary.simpleMessage("Confidentialité"),
+    "telemetryStats": MessageLookupByLibrary.simpleMessage(
+      "Statistiques d’utilisation",
+    ),
+    "telemetryStatsDesc": MessageLookupByLibrary.simpleMessage(
+      "Nous aide à améliorer KAGO en identifiant les fonctions les plus utilisées. Nous ne collectons ni historique de navigation, ni requêtes DNS, ni contenu du trafic.",
+    ),
+    "telemetryTitle": MessageLookupByLibrary.simpleMessage(
+      "Analyse et diagnostic",
+    ),
     "testInterval": MessageLookupByLibrary.simpleMessage("Intervalle de test"),
     "testUrl": MessageLookupByLibrary.simpleMessage("URL de test"),
     "testWhenUsed": MessageLookupByLibrary.simpleMessage(

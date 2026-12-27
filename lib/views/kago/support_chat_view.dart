@@ -2,6 +2,7 @@ import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/features/kago/account.dart';
 import 'package:fl_clash/features/kago/cabinet.dart';
 import 'package:fl_clash/features/kago/support_chat.dart';
+import 'package:fl_clash/services/telemetry/telemetry_service.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -92,6 +93,7 @@ class _ConversationState extends State<_Conversation> {
   @override
   void initState() {
     super.initState();
+    telemetry.track(AnalyticsEvent.supportOpen);
     _lifecycle = AppLifecycleListener(onResume: widget.chat.connect);
   }
 

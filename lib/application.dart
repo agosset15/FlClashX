@@ -2,10 +2,10 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:connectivity_plus/connectivity_plus.dart';
-import 'package:fl_clash/common/common.dart';
-import 'package:fl_clash/common/window.dart';
 import 'package:fl_clash/bootstrap.dart';
+import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/common/system_dns.dart';
+import 'package:fl_clash/common/window.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/features/kago/account.dart';
 import 'package:fl_clash/l10n/l10n.dart';
@@ -14,11 +14,13 @@ import 'package:fl_clash/manager/manager.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/plugins/app.dart';
 import 'package:fl_clash/providers/providers.dart';
+import 'package:fl_clash/services/telemetry/telemetry_service.dart';
 import 'package:fl_clash/state.dart';
 import 'package:fl_clash/ui/ui.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:fl_clash/views/telemetry.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'pages/pages.dart';
 
@@ -64,6 +66,7 @@ class Application extends ConsumerStatefulWidget {
 
 class ApplicationState extends ConsumerState<Application> {
   Timer? _autoUpdateProfilesTaskTimer;
+  AppLifecycleListener? _lifecycle;
   bool _preHasVpn = false;
   // Windows can only watch SIGINT and SIGHUP.
   final _terminateSignals = system.isDesktop && !system.isWindows
@@ -73,16 +76,52 @@ class ApplicationState extends ConsumerState<Application> {
   @override
   void initState() {
     super.initState();
+    if (telemetry.available) {
+      _lifecycle = AppLifecycleListener(
+        onHide: () => telemetry.track(AnalyticsEvent.appBackground),
+        onShow: () => telemetry.track(AnalyticsEvent.appForeground),
+      );
+      ref.listenManual(currentProfileIdProvider, (previous, next) {
+        if (previous != null && next != null && previous != next) {
+          telemetry.track(AnalyticsEvent.profileSwitch);
+        }
+      });
+      ref.listenManual(shownPageLabelProvider, (previous, next) {
+        if (previous == next) return;
+        final event = switch (next) {
+          PageLabel.dashboard => AnalyticsEvent.dashboardOpen,
+          PageLabel.tools => AnalyticsEvent.settingsOpen,
+          PageLabel.profiles => AnalyticsEvent.profilesOpen,
+          PageLabel.proxies => AnalyticsEvent.proxyListOpen,
+          PageLabel.logs => AnalyticsEvent.logsOpen,
+          _ => null,
+        };
+        if (event != null) telemetry.track(event);
+      }, fireImmediately: true);
+    }
     SystemNavigator.setFrameworkHandlesBack(true);
     WidgetsBinding.instance.addPostFrameCallback((timeStamp) async {
       if (globalState.navigatorKey.currentContext != null) {
-        await bootstrap.attach();
+        try {
+          await bootstrap.attach();
+        } catch (error, stack) {
+          telemetry.track(AnalyticsEvent.appInitFailed);
+          telemetry.capture(error, stack, Operation.appBootstrap);
+          rethrow;
+        }
       } else {
         exit(0);
       }
       _autoUpdateProfilesTask();
       if (ref.read(initProvider)) {
         unawaited(ref.read(kagoProvider.notifier).restore());
+        final navigator = globalState.navigatorKey.currentContext;
+        if (telemetry.available &&
+            !telemetry.decided &&
+            navigator != null &&
+            navigator.mounted) {
+          unawaited(showTelemetry(navigator, initial: true));
+        }
       }
       _initLink();
       if (!safeModeBuild) {
@@ -109,7 +148,7 @@ class ApplicationState extends ConsumerState<Application> {
     _autoUpdateProfilesTaskTimer = Timer(const Duration(minutes: 20), () async {
       try {
         if (ref.read(kagoProvider).signedIn) {
-          await ref.read(kagoProvider.notifier).refresh();
+          await ref.read(kagoProvider.notifier).refresh(automatic: true);
         }
         await ref.read(profilesActionProvider.notifier).autoUpdateProfiles();
         await ref.read(resourcesActionProvider.notifier).autoUpdate();
@@ -197,6 +236,7 @@ class ApplicationState extends ConsumerState<Application> {
   void dispose() {
     linkManager.destroy();
     _autoUpdateProfilesTaskTimer?.cancel();
+    _lifecycle?.dispose();
     super.dispose();
   }
 }

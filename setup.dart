@@ -139,7 +139,20 @@ List<String> createFlutterBuildArgs({
 }
 
 Map<String, String> createBuildEnvironment(String env) {
-  return {'APP_ENV': env};
+  const keys = [
+    'TELEMETRY_ENABLED',
+    'APTABASE_HOST',
+    'APTABASE_APP_KEY',
+    'SENTRY_DSN',
+    'SENTRY_ENVIRONMENT',
+    'SENTRY_TRACES_SAMPLE_RATE',
+  ];
+  return {
+    'APP_ENV': env,
+    for (final key in keys)
+      if (Platform.environment[key]?.isNotEmpty == true)
+        key: Platform.environment[key]!,
+  };
 }
 
 /// The versions a build carries into the app: the release tag it was made
@@ -463,6 +476,23 @@ Future<int> _package(
   return 0;
 }
 
+void _keepMapping(_Build build, String variant) {
+  if (Platform.environment['SENTRY_DSN']?.isNotEmpty != true) return;
+  final mapping = File(
+    p.join(build.rootDir, 'build/app/outputs/mapping/release/mapping.txt'),
+  );
+  try {
+    if (mapping.existsSync()) {
+      build.copy(
+        mapping.path,
+        p.join(build.rootDir, 'build/sentry', variant, 'mapping.txt'),
+      );
+    }
+  } on FileSystemException {
+    stderr.writeln('::warning::Could not preserve R8 mapping for $variant');
+  }
+}
+
 Future<void> _packageAndroid(_Build build, {String? androidArch}) async {
   const outputs = 'build/app/outputs/flutter-apk';
   await build.mustRun('flutter', [
@@ -471,6 +501,7 @@ Future<void> _packageAndroid(_Build build, {String? androidArch}) async {
     '--release',
     ...build.flutterBuildArgs(androidArch: androidArch),
   ]);
+  _keepMapping(build, androidArch ?? 'split');
   for (final MapEntry(key: arch, value: abi) in _androidAbi.entries) {
     if (androidArch != null && androidArch != arch) continue;
     build.copy(
@@ -486,6 +517,7 @@ Future<void> _packageAndroid(_Build build, {String? androidArch}) async {
     for (final arg in build.flutterBuildArgs())
       if (arg != '--split-per-abi') arg,
   ]);
+  _keepMapping(build, 'universal');
   build.copy(
     p.join(build.rootDir, outputs, 'app-release.apk'),
     build.dist(artifactName('android', 'universal', '.apk')),

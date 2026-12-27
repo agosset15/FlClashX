@@ -5,12 +5,13 @@ import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/plugins/app.dart';
 import 'package:fl_clash/providers/providers.dart';
+import 'package:fl_clash/services/telemetry/telemetry_service.dart';
 import 'package:fl_clash/state.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/widgets/widgets.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 class AccessView extends ConsumerStatefulWidget {
   const AccessView({super.key});
@@ -31,6 +32,7 @@ class _AccessViewState extends ConsumerState<AccessView>
   @override
   void initState() {
     super.initState();
+    telemetry.track(AnalyticsEvent.accessControlOpen);
     _controller = sheetScrollController(context);
     final accessControl = ref
         .read(vpnSettingProvider.select((state) => state.accessControlProps))

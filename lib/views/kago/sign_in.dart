@@ -12,6 +12,15 @@ class _SignInState extends ConsumerState<_SignIn> {
   final _code = TextEditingController();
   bool _sent = false;
   bool _working = false;
+  Attempt? _telegramAttempt;
+  void _cancelLogin() {
+    _telegramAttempt?.end(
+      AnalyticsEvent.authCancelled,
+      failure: Failure.cancelled,
+    );
+    _telegramAttempt = null;
+  }
+
   BotChallenge? _challenge;
   CabinetError? _error;
   Timer? _timer;
@@ -22,6 +31,7 @@ class _SignInState extends ConsumerState<_SignIn> {
 
   @override
   void dispose() {
+    _cancelLogin();
     _timer?.cancel();
     _email.dispose();
     _code.dispose();
@@ -52,6 +62,7 @@ class _SignInState extends ConsumerState<_SignIn> {
     }
     if (_resendAt?.isAfter(DateTime.now()) == true) throw CabinetError.wait;
     // Switching to email cancels polling, but keeps the guest tunnel.
+    _cancelLogin();
     _timer?.cancel();
     _challenge = null;
     await ref.read(cabinetProvider).sendCode(email, _locale);
@@ -71,7 +82,21 @@ class _SignInState extends ConsumerState<_SignIn> {
   });
 
   Future<void> _telegram() => _attempt(() async {
-    final challenge = await ref.read(cabinetProvider).telegram();
+    _cancelLogin();
+    final attempt = _telegramAttempt = telemetry.attempt(
+      Operation.authLogin,
+      AnalyticsEvent.authStarted,
+      method: LoginMethod.telegram,
+    );
+    final BotChallenge challenge;
+    try {
+      challenge = await ref.read(cabinetProvider).telegram();
+    } catch (e, s) {
+      final failure = accountFailure(e);
+      attempt.end(AnalyticsEvent.authFailed, failure: failure);
+      telemetry.capture(e, s, Operation.authLogin, failure: failure);
+      rethrow;
+    }
     if (!mounted) return;
     _challenge = challenge;
     _scheduleCheck(challenge);
@@ -84,12 +109,23 @@ class _SignInState extends ConsumerState<_SignIn> {
       if (!current()) return;
       if (DateTime.now().isAfter(challenge.expires)) {
         setState(() {
+          _telegramAttempt?.end(
+            AnalyticsEvent.authFailed,
+            failure: Failure.timeout,
+          );
           _error = CabinetError.telegram;
           _challenge = null;
         });
         return;
       }
-      await ref.read(kagoProvider.notifier).check(challenge, _locale, current);
+      await ref
+          .read(kagoProvider.notifier)
+          .check(
+            challenge,
+            _locale,
+            current,
+            telegramAttempt: _telegramAttempt,
+          );
       if (!current()) return;
       final state = ref.read(kagoProvider);
       if (state.signedIn) return;
@@ -98,12 +134,17 @@ class _SignInState extends ConsumerState<_SignIn> {
       } else if (state.error == CabinetError.unavailable && retries < 3) {
         _scheduleCheck(challenge, retries + 1);
       } else {
+        _telegramAttempt?.end(
+          AnalyticsEvent.authFailed,
+          failure: accountFailure(state.error!),
+        );
         setState(() => _challenge = null);
       }
     });
   }
 
   void _back() {
+    _cancelLogin();
     _timer?.cancel();
     setState(() {
       _challenge = null;

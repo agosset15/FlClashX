@@ -1,4 +1,11 @@
 {
+  "telemetryPrivacy": "隐私",
+  "telemetryTitle": "分析与诊断",
+  "telemetryStats": "使用统计",
+  "telemetryStatsDesc": "帮助我们了解常用功能并改进 KAGO。我们不收集浏览历史、DNS 查询或流量内容。",
+  "telemetryErrors": "错误报告",
+  "telemetryErrorsDesc": "帮助我们发现和修复错误。报告可能包含有关系统、应用版本及故障的技术信息。",
+  "telemetryDecline": "拒绝",
   "kagoVpnHelp": "无法打开 Telegram？",
   "kagoVpnHint": "连接免费的 Telegram 专用 VPN，登录你的 KAGO 账号。",
   "kagoVpnConnect": "免费连接",

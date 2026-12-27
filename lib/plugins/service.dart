@@ -7,6 +7,8 @@ import 'package:fl_clash/core/method.dart';
 import 'package:fl_clash/core/spill.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
+import 'package:fl_clash/services/telemetry/telemetry_service.dart';
+import 'package:fl_clash/services/telemetry/vpn_attempt.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
@@ -51,6 +53,8 @@ class Service {
       ObserverList<ServiceListener>();
 
   int _commandRevision = 0;
+  VpnAttempt? _attempt;
+  Attempt? _stopAttempt;
   int? _pendingVpnStart;
   bool _startRequested = false;
   bool _vpnDemandedBySystem = false;
@@ -80,6 +84,23 @@ class Service {
             );
           }
           break;
+        case 'stopConfirmed':
+          if (call.arguments == _commandRevision && !_startRequested) {
+            _stopAttempt?.end(AnalyticsEvent.vpnStop);
+            _stopAttempt = null;
+          }
+          break;
+        case 'runConfirmed':
+        case 'runFailed':
+          if (call.arguments == _commandRevision && _startRequested) {
+            if (call.method == 'runConfirmed') {
+              _attempt?.confirm();
+            } else {
+              _attempt?.fail();
+            }
+            _attempt = null;
+          }
+          break;
         case 'vpnStarted':
           if (_pendingVpnStart != _commandRevision ||
               call.arguments != _commandRevision ||
@@ -94,6 +115,8 @@ class Service {
           if (call.arguments != _commandRevision || !_startRequested) {
             break;
           }
+          _attempt?.fail();
+          _attempt = null;
           _startRequested = false;
           _dispatch('stop report', (listener) => listener.onServiceStopped());
           break;
@@ -143,6 +166,7 @@ class Service {
   }
 
   Future<bool> start() async {
+    _attempt = VpnAttempt.command;
     _startRequested = true;
     _pendingVpnStart = ++_commandRevision;
     return await methodChannel.invokeMethod<bool>('start', _commandRevision) ??
@@ -150,12 +174,17 @@ class Service {
   }
 
   Future<bool> stop() async {
+    _stopAttempt = _startRequested && telemetry.analytics
+        ? telemetry.attempt(Operation.vpnStop, null, trace: false)
+        : null;
+    _attempt = null;
     _startRequested = false;
     return await methodChannel.invokeMethod<bool>('stop', ++_commandRevision) ??
         false;
   }
 
   Future<bool> restart() async {
+    _attempt = VpnAttempt.command;
     _startRequested = true;
     return await methodChannel.invokeMethod<bool>(
           'restart',

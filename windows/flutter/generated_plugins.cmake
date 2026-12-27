@@ -10,6 +10,7 @@ list(APPEND FLUTTER_PLUGIN_LIST
   flutter_secure_storage_windows
   proxy
   screen_retriever_windows
+  sentry_flutter
   tray
   url_launcher_windows
   wifi_ssid

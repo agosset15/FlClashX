@@ -298,6 +298,37 @@ class ProfilesAction extends _$ProfilesAction {
     String url,
     String label,
     Profile? previous,
+  ) => _observeImport(() => _importAccountProfile(url, label, previous));
+
+  Future<Profile> _observeImport(Future<Profile> Function() work) async {
+    final attempt = telemetry.attempt(Operation.profileImport, null);
+    try {
+      final profile = await work();
+      attempt.end(AnalyticsEvent.profileImportSuccess);
+      return profile;
+    } catch (error, stack) {
+      final failure =
+          error is ProfileUpdateSupersededException ||
+              error is AgeSecretKeyRequiredException
+          ? Failure.cancelled
+          : TelemetrySanitizer.category(error);
+      attempt.end(AnalyticsEvent.profileImportFailed, failure: failure);
+      if (error is! MessageException) {
+        telemetry.capture(
+          error,
+          stack,
+          Operation.profileImport,
+          failure: failure,
+        );
+      }
+      rethrow;
+    }
+  }
+
+  Future<Profile> _importAccountProfile(
+    String url,
+    String label,
+    Profile? previous,
   ) async {
     if (previous != null) {
       await _updateProfile(
@@ -419,13 +450,15 @@ class ProfilesAction extends _$ProfilesAction {
     if (platformFile == null) return;
     final bytes = await platformFile.readBytes();
     _showProfiles();
-    final profile = await globalState.loadingRun(
+    final profile = await globalState.loadingRun<Profile>(
       tag: LoadingTag.profiles,
-      () => _withAgeSecretKey(
-        Profile.normal(label: platformFile.name),
-        (profile) => profile.saveFile(
-          bytes,
-          validate: (path, key) => _core.validateProfile(path, key),
+      () => _observeImport(
+        () => _withAgeSecretKey(
+          Profile.normal(label: platformFile.name),
+          (profile) => profile.saveFile(
+            bytes,
+            validate: (path, key) => _core.validateProfile(path, key),
+          ),
         ),
       ),
       title: currentAppLocalizations.addProfile,
@@ -590,18 +623,20 @@ class ProfilesAction extends _$ProfilesAction {
     if (showProfiles) {
       _showProfiles();
     }
-    final profile = await globalState.loadingRun(
+    final profile = await globalState.loadingRun<Profile>(
       tag: LoadingTag.profiles,
-      () => link.isShareLink
-          ? _fromShareLinks(Profile.normal(label: label), [link])
-          : _withAgeSecretKey(
-              Profile.normal(
-                label: label,
-                url: link,
-                sendDeviceHeaders: sendDeviceHeaders,
-              ).copyWith(ageSecretKey: ageSecretKey),
-              download,
-            ),
+      () => _observeImport(
+        () => link.isShareLink
+            ? _fromShareLinks(Profile.normal(label: label), [link])
+            : _withAgeSecretKey(
+                Profile.normal(
+                  label: label,
+                  url: link,
+                  sendDeviceHeaders: sendDeviceHeaders,
+                ).copyWith(ageSecretKey: ageSecretKey),
+                download,
+              ),
+      ),
       title: currentAppLocalizations.addProfile,
     );
     if (profile != null) {
@@ -623,6 +658,7 @@ class ProfilesAction extends _$ProfilesAction {
     final appLocalizations = currentAppLocalizations;
     if (headers.deviceLimitReached &&
         (manual || earlier?.deviceLimitReached != true)) {
+      telemetry.track(AnalyticsEvent.deviceLimitReached);
       unawaited(
         _showPanelRefusal(
           headers,

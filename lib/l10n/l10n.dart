@@ -55,6 +55,76 @@ class AppLocalizations {
     return Localizations.of<AppLocalizations>(context, AppLocalizations);
   }
 
+  /// `Privacy`
+  String get telemetryPrivacy {
+    return Intl.message(
+      'Privacy',
+      name: 'telemetryPrivacy',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Analytics and diagnostics`
+  String get telemetryTitle {
+    return Intl.message(
+      'Analytics and diagnostics',
+      name: 'telemetryTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Usage statistics`
+  String get telemetryStats {
+    return Intl.message(
+      'Usage statistics',
+      name: 'telemetryStats',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Helps us understand which KAGO features are used most and improve the app. We do not collect browsing history, DNS queries or traffic content.`
+  String get telemetryStatsDesc {
+    return Intl.message(
+      'Helps us understand which KAGO features are used most and improve the app. We do not collect browsing history, DNS queries or traffic content.',
+      name: 'telemetryStatsDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Error reports`
+  String get telemetryErrors {
+    return Intl.message(
+      'Error reports',
+      name: 'telemetryErrors',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Helps us find and fix bugs. Reports may include technical information about the system, app version and failure.`
+  String get telemetryErrorsDesc {
+    return Intl.message(
+      'Helps us find and fix bugs. Reports may include technical information about the system, app version and failure.',
+      name: 'telemetryErrorsDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Decline`
+  String get telemetryDecline {
+    return Intl.message(
+      'Decline',
+      name: 'telemetryDecline',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `Can’t open Telegram?`
   String get kagoVpnHelp {
     return Intl.message(

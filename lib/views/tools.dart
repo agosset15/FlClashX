@@ -5,6 +5,7 @@ import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/l10n/l10n.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/providers.dart';
+import 'package:fl_clash/services/telemetry/telemetry_service.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/views/about.dart';
 import 'package:fl_clash/views/access.dart';
@@ -13,9 +14,10 @@ import 'package:fl_clash/views/config/general.dart';
 import 'package:fl_clash/views/hotkey.dart';
 import 'package:fl_clash/views/kago/account_view.dart';
 import 'package:fl_clash/views/kago/support_chat_view.dart';
+import 'package:fl_clash/views/telemetry.dart';
 import 'package:fl_clash/widgets/widgets.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'config/advanced.dart';
@@ -124,6 +126,16 @@ class _ToolViewState extends ConsumerState<ToolsView> {
         },
       ),
       _getSettingList(simple: simple),
+      if (telemetry.available)
+        generateSection(
+          title: context.appLocalizations.telemetryPrivacy,
+          items: [
+            ListTile(
+              title: Text(context.appLocalizations.telemetryTitle),
+              onTap: () => showTelemetry(context),
+            ),
+          ],
+        ),
       _getOtherList(developerMode, simple: simple),
     ];
     return CommonScaffold(

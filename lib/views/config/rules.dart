@@ -2,10 +2,11 @@ import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/features/features.dart';
 import 'package:fl_clash/models/clash_config.dart';
 import 'package:fl_clash/providers/providers.dart';
+import 'package:fl_clash/services/telemetry/telemetry_service.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/widgets/widgets.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 class AddedRulesView extends ConsumerStatefulWidget {
   const AddedRulesView({super.key});
@@ -15,6 +16,12 @@ class AddedRulesView extends ConsumerStatefulWidget {
 }
 
 class _AddedRulesViewState extends ConsumerState<AddedRulesView> {
+  @override
+  void initState() {
+    super.initState();
+    telemetry.track(AnalyticsEvent.routingSettingsOpen);
+  }
+
   final _key = uniqueId;
   var _query = SearchQuery('');
   final _searchTexts = Expando<String>();

@@ -1798,6 +1798,17 @@ class MessageLookup extends MessageLookupByLibrary {
     "tapToAuthorize": MessageLookupByLibrary.simpleMessage("タップして許可"),
     "target": MessageLookupByLibrary.simpleMessage("宛先"),
     "tcpConcurrent": MessageLookupByLibrary.simpleMessage("TCP同時接続"),
+    "telemetryDecline": MessageLookupByLibrary.simpleMessage("拒否"),
+    "telemetryErrors": MessageLookupByLibrary.simpleMessage("エラー報告"),
+    "telemetryErrorsDesc": MessageLookupByLibrary.simpleMessage(
+      "不具合の発見と修正に役立てます。システム、アプリのバージョン、障害に関する技術情報が含まれる場合があります。",
+    ),
+    "telemetryPrivacy": MessageLookupByLibrary.simpleMessage("プライバシー"),
+    "telemetryStats": MessageLookupByLibrary.simpleMessage("利用統計"),
+    "telemetryStatsDesc": MessageLookupByLibrary.simpleMessage(
+      "よく使われる機能を把握し、KAGO の改善に役立てます。閲覧履歴、DNS クエリ、通信内容は収集しません。",
+    ),
+    "telemetryTitle": MessageLookupByLibrary.simpleMessage("分析と診断"),
     "testInterval": MessageLookupByLibrary.simpleMessage("テスト間隔"),
     "testUrl": MessageLookupByLibrary.simpleMessage("テストURL"),
     "testWhenUsed": MessageLookupByLibrary.simpleMessage("使用時にテスト"),

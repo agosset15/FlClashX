@@ -71,6 +71,7 @@ void main() {
       FileSystemEntityType.notFound;
 
   test('copies the stable data into a fresh pre-release store', () async {
+    await File(join(stable, 'telemetry-consent.json')).writeAsString('private');
     final before = snapshot(stable);
 
     expect(await copyStableData(source()), StableImport.imported);
@@ -83,6 +84,7 @@ void main() {
       'database.sqlite-shm',
       'FlClash.lock',
       'config.yaml',
+      'telemetry-consent.json',
       '.stable-import',
       '.stable-import-pending',
       '.stable-import-promoted',

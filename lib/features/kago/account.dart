@@ -6,10 +6,22 @@ import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/providers.dart';
+import 'package:fl_clash/services/telemetry/telemetry_sanitizer.dart';
+import 'package:fl_clash/services/telemetry/telemetry_service.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'cabinet.dart';
 import 'guest_vpn.dart';
+
+Failure accountFailure(Object error) => switch (error) {
+  CabinetError.expired => Failure.expired,
+  CabinetError.code || CabinetError.email => Failure.invalidCode,
+  CabinetError.unavailable => Failure.network,
+  CabinetError.wait || CabinetError.telegram => Failure.timeout,
+  CabinetError.storage => Failure.storage,
+  CabinetError.import => Failure.format,
+  _ => TelemetrySanitizer.category(error),
+};
 
 final cabinetProvider = Provider<CabinetApi>((ref) {
   final api = CabinetApi(namespace: appSystemName);
@@ -168,15 +180,19 @@ class KagoController extends Notifier<KagoState> {
     signedIn: true,
     user: plan.user,
     plan: plan,
-    work: () => _api.removeDevice(plan.id, device),
+    work: () async {
+      await _api.removeDevice(plan.id, device);
+      telemetry.track(AnalyticsEvent.deviceRemoved);
+    },
   );
 
   Future<void> restore() => _run(() async {
     await _api.restore();
-    if (_api.signedIn) await _sync();
+    if (_api.signedIn) await _sync(source: Trigger.startup);
   });
 
-  Future<void> refresh() => _run(_sync);
+  Future<void> refresh({bool automatic = false}) =>
+      _run(() => _sync(source: automatic ? Trigger.automatic : Trigger.manual));
 
   Future<void> retryPlan(PlanRef plan) => _run(() async {
     if (state.plan(plan) == null) return;
@@ -203,16 +219,33 @@ class KagoController extends Notifier<KagoState> {
 
   Future<void> verify(String email, String code, String locale) =>
       _run(() async {
-        await _api.verify(email, code, locale);
-        await _sync();
+        final attempt = telemetry.attempt(
+          Operation.authLogin,
+          AnalyticsEvent.authStarted,
+          method: LoginMethod.email,
+        );
+        try {
+          await _api.verify(email, code, locale);
+          attempt.end(AnalyticsEvent.authSuccess);
+        } catch (e, s) {
+          final failure = accountFailure(e);
+          attempt.end(AnalyticsEvent.authFailed, failure: failure);
+          telemetry.capture(e, s, Operation.authLogin, failure: failure);
+          rethrow;
+        }
+        await _sync(source: Trigger.afterLogin);
       });
 
   Future<void> check(
     BotChallenge challenge,
     String locale,
-    bool Function() current,
-  ) => _run(() async {
-    if (await _api.check(challenge, locale, current)) await _sync();
+    bool Function() current, {
+    Attempt? telegramAttempt,
+  }) => _run(() async {
+    if (await _api.check(challenge, locale, current)) {
+      telegramAttempt?.end(AnalyticsEvent.authSuccess);
+      await _sync(source: Trigger.afterLogin);
+    }
   });
 
   Future<void> _finishSignIn() async {
@@ -220,7 +253,34 @@ class KagoController extends Notifier<KagoState> {
     await ref.read(guestVpnProvider.notifier).disconnect();
   }
 
-  Future<void> _sync({PlanRef? retryBlocked}) async {
+  Future<void> _sync({
+    PlanRef? retryBlocked,
+    Trigger source = Trigger.manual,
+  }) async {
+    final attempt = telemetry.attempt(
+      Operation.subscriptionSync,
+      AnalyticsEvent.subscriptionSyncStarted,
+      trigger: source,
+    );
+    try {
+      await _syncPlans(retryBlocked);
+      attempt.end(AnalyticsEvent.subscriptionSyncSuccess);
+    } catch (error, stack) {
+      final failure = accountFailure(error);
+      attempt.end(AnalyticsEvent.subscriptionSyncFailed, failure: failure);
+      if (error != CabinetError.import) {
+        telemetry.capture(
+          error,
+          stack,
+          Operation.subscriptionSync,
+          failure: failure,
+        );
+      }
+      rethrow;
+    }
+  }
+
+  Future<void> _syncPlans(PlanRef? retryBlocked) async {
     if (_api.signedIn && !state.signedIn) await _finishSignIn();
     final account = await _api.account();
     state = KagoState(busy: true, signedIn: true, account: account);
@@ -286,5 +346,6 @@ class KagoController extends Notifier<KagoState> {
     }
     await _api.write(_ownerKey, null);
     await _api.logout();
+    telemetry.track(AnalyticsEvent.authLogout);
   });
 }

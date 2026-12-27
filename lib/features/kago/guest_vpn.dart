@@ -1,9 +1,13 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/providers/providers.dart';
+import 'package:fl_clash/services/telemetry/telemetry_sanitizer.dart';
+import 'package:fl_clash/services/telemetry/telemetry_service.dart';
+import 'package:fl_clash/services/telemetry/vpn_attempt.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'account.dart';
@@ -71,6 +75,11 @@ class GuestVpnController extends Notifier<GuestVpnState> {
       state = GuestVpnState.occupied;
       return;
     }
+    final attempt = VpnAttempt.start(
+      Trigger.guest,
+      android: Platform.isAndroid,
+    );
+    telemetry.track(AnalyticsEvent.guestModeStarted);
     state = GuestVpnState.downloading;
     try {
       final yaml = await download();
@@ -87,13 +96,25 @@ class GuestVpnController extends Notifier<GuestVpnState> {
       state = GuestVpnState.starting;
       await (_starting = setup.startGuest(yaml));
       if (ref.mounted && revision == _revision) {
+        attempt?.accept();
         state = GuestVpnState.connected;
       }
-    } catch (_) {
+    } catch (error, stack) {
+      if (!ref.mounted || revision != _revision) {
+        attempt?.cancel();
+      } else {
+        attempt?.fail(TelemetrySanitizer.category(error));
+        telemetry.capture(error, stack, Operation.vpnStart);
+      }
       if (ref.mounted && revision == _revision) {
         await disconnect(failed: true);
       }
     } finally {
+      if (!ref.mounted ||
+          revision != _revision ||
+          state != GuestVpnState.connected) {
+        attempt?.cancel();
+      }
       if (revision == _revision) _starting = null;
     }
   }

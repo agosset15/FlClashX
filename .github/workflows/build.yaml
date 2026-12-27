@@ -251,7 +251,7 @@ jobs:
         if: matrix.platform == 'linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y ninja-build libgtk-3-dev libayatana-appindicator3-dev libsecret-1-dev
+          sudo apt-get install -y ninja-build libgtk-3-dev libayatana-appindicator3-dev libsecret-1-dev libcurl4-openssl-dev
 
       - name: Setup Xcode
         if: matrix.platform == 'macos'
@@ -613,9 +613,65 @@ jobs:
 
       - name: Setup
         env:
+          TELEMETRY_ENABLED: ${{ vars.TELEMETRY_ENABLED }}
+          APTABASE_HOST: ${{ vars.APTABASE_HOST }}
+          APTABASE_APP_KEY: ${{ vars.APTABASE_APP_KEY }}
+          SENTRY_DSN: ${{ vars.SENTRY_DSN }}
+          SENTRY_ENVIRONMENT: ${{ vars.SENTRY_ENVIRONMENT }}
+          SENTRY_TRACES_SAMPLE_RATE: ${{ vars.SENTRY_TRACES_SAMPLE_RATE }}
           ANDROID_NDK_HOME: ${{ steps.build-ndk.outputs.ndk-path }}
           APPLE_DEVELOPER_ID: ${{ startsWith(matrix.platform,'macos') && env.IS_STABLE == 'true' && secrets.APPLE_DEVELOPER_ID || '' }}
         run: dart setup.dart ${{ matrix.platform }} ${{ matrix.platform == 'macos' && format('--arch {0}', matrix.arch) || '' }} ${{ env.IS_STABLE == 'true' && '--env stable' || '' }} -v
+
+      - name: Prepare Sentry CLI
+        id: symbols
+        if: (startsWith(github.ref, 'refs/tags/v') || inputs.release_tag) && vars.TELEMETRY_ENABLED != 'false' && vars.SENTRY_DSN && vars.SENTRY_ORG && vars.SENTRY_PROJECT && vars.SENTRY_URL == 'https://sentry.ag15.ru'
+        continue-on-error: true
+        shell: bash
+        run: npm install --prefix "$RUNNER_TEMP/symbols" --no-audit --no-fund @sentry/cli@2.58.2
+
+      - name: Upload available release symbols
+        if: steps.symbols.outcome == 'success'
+        id: upload_symbols
+        continue-on-error: true
+        timeout-minutes: 10
+        shell: bash
+        env:
+          SENTRY_URL: ${{ vars.SENTRY_URL }}
+          SENTRY_ORG: ${{ vars.SENTRY_ORG }}
+          SENTRY_PROJECT: ${{ vars.SENTRY_PROJECT }}
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          TARGET: ${{ matrix.platform }}
+        run: |
+          if [ -z "$SENTRY_AUTH_TOKEN" ]; then
+            echo 'Sentry symbol upload skipped (no token)' >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          cli="$RUNNER_TEMP/symbols/node_modules/.bin/sentry-cli"
+          failed=0
+          for mapping in build/sentry/*/mapping.txt; do
+            [ -f "$mapping" ] || continue
+            echo "R8 $RELEASE_TAG $mapping" >> "$GITHUB_STEP_SUMMARY"
+            "$cli" upload-proguard --require-one "$mapping" || failed=1
+          done
+          case "$TARGET" in
+            android) root=build/app/intermediates/merged_native_libs/release ;;
+            macos) root=build/macos/Build/Products/Release ;;
+            *) root=build/$TARGET ;;
+          esac
+          if [ -d "$root" ]; then
+            "$cli" debug-files upload "$root" || failed=1
+          else
+            echo "::warning::No native symbol directory for $TARGET"
+          fi
+          exit "$failed"
+
+      - name: Report Sentry upload failure
+        if: steps.symbols.outcome == 'failure' || steps.upload_symbols.outcome == 'failure'
+        shell: bash
+        run: |
+          echo "::warning::Sentry symbol upload failed"
+          echo "Sentry symbol upload failed" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Check every legacy binary runs on macOS ${{ env.LEGACY_MACOS }}
         if: matrix.legacy
