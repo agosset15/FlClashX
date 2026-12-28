@@ -2203,6 +2203,25 @@ class MessageLookup extends MessageLookupByLibrary {
     "tcpConcurrent": MessageLookupByLibrary.simpleMessage(
       "Параллельные TCP-подключения",
     ),
+    "telemetryDecline": MessageLookupByLibrary.simpleMessage("Отказаться"),
+    "telemetryErrors": MessageLookupByLibrary.simpleMessage(
+      "Отчёты об ошибках",
+    ),
+    "telemetryErrorsDesc": MessageLookupByLibrary.simpleMessage(
+      "Помогает находить и исправлять ошибки приложения. Отчёты могут содержать техническую информацию о системе, версии приложения и произошедшем сбое.",
+    ),
+    "telemetryPrivacy": MessageLookupByLibrary.simpleMessage(
+      "Конфиденциальность",
+    ),
+    "telemetryStats": MessageLookupByLibrary.simpleMessage(
+      "Статистика использования",
+    ),
+    "telemetryStatsDesc": MessageLookupByLibrary.simpleMessage(
+      "Помогает нам понимать, какие функции KAGO используются чаще, и улучшать приложение. Мы не собираем историю посещений, DNS-запросы и содержимое вашего трафика.",
+    ),
+    "telemetryTitle": MessageLookupByLibrary.simpleMessage(
+      "Аналитика и диагностика",
+    ),
     "testInterval": MessageLookupByLibrary.simpleMessage(
       "Интервал тестирования",
     ),

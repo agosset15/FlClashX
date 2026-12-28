@@ -5,6 +5,7 @@ import 'package:dio/dio.dart';
 import 'package:fl_clash/features/update/asset.dart';
 import 'package:fl_clash/features/update/download.dart';
 import 'package:fl_clash/features/update/platform.dart';
+import 'package:fl_clash/services/telemetry/telemetry_service.dart';
 import 'package:flutter/foundation.dart';
 
 const _progressStep = 128 * 1024;
@@ -97,6 +98,10 @@ class UpdateController extends ValueNotifier<UpdateState> {
     }
     final run = ++_run;
     final cancelToken = _cancelToken = CancelToken();
+    final attempt = telemetry.attempt(
+      Operation.updateDownload,
+      AnalyticsEvent.updateDownloadStarted,
+    );
     value = const UpdateState(UpdatePhase.downloading);
     File? partial;
     File? file;
@@ -135,14 +140,26 @@ class UpdateController extends ValueNotifier<UpdateState> {
       _file = file;
       _expected = expected;
       file = null;
+      attempt.end(AnalyticsEvent.updateDownloadSuccess);
       value = const UpdateState(UpdatePhase.ready);
-    } on UpdateException catch (error) {
+    } on UpdateException catch (error, stack) {
       if (run == _run) {
+        final network = error.kind == UpdateErrorKind.network;
+        attempt.end(
+          AnalyticsEvent.updateDownloadFailed,
+          failure: network ? Failure.network : Failure.unexpected,
+        );
+        if (!network) telemetry.capture(error, stack, Operation.updateDownload);
         value = UpdateState(UpdatePhase.failed, error: error);
       }
-    } catch (error) {
+    } catch (error, stack) {
       stopped = error is _Superseded || cancelToken.isCancelled;
       if (run == _run && !cancelToken.isCancelled) {
+        attempt.end(
+          AnalyticsEvent.updateDownloadFailed,
+          failure: Failure.unexpected,
+        );
+        telemetry.capture(error, stack, Operation.updateDownload);
         final kind = value.phase == UpdatePhase.verifying
             ? UpdateErrorKind.identityMismatch
             : UpdateErrorKind.network;
@@ -152,6 +169,7 @@ class UpdateController extends ValueNotifier<UpdateState> {
         );
       }
     } finally {
+      attempt.end(null, failure: Failure.cancelled);
       if (identical(_cancelToken, cancelToken)) {
         _cancelToken = null;
       }
@@ -234,6 +252,7 @@ class UpdateController extends ValueNotifier<UpdateState> {
       return;
     }
     final run = ++_run;
+    telemetry.track(AnalyticsEvent.updateInstallStarted);
     value = const UpdateState(UpdatePhase.installing);
     try {
       await _verifyAgain(file);
@@ -242,7 +261,13 @@ class UpdateController extends ValueNotifier<UpdateState> {
       if (run == _run && !_disposed) {
         value = UpdateState(UpdatePhase.done, result: result);
       }
-    } on UpdateException catch (error) {
+    } on UpdateException catch (error, stack) {
+      if (run == _run) {
+        telemetry.track(AnalyticsEvent.updateInstallFailed);
+        if (error.kind != UpdateErrorKind.installPermission) {
+          telemetry.capture(error, stack, Operation.updateInstall);
+        }
+      }
       if (error.kind == UpdateErrorKind.checksumMismatch ||
           error.kind == UpdateErrorKind.identityMismatch) {
         await _discard();
@@ -252,7 +277,11 @@ class UpdateController extends ValueNotifier<UpdateState> {
         return;
       }
       _readyAgain(run, error);
-    } catch (error) {
+    } catch (error, stack) {
+      if (run == _run) {
+        telemetry.track(AnalyticsEvent.updateInstallFailed);
+        telemetry.capture(error, stack, Operation.updateInstall);
+      }
       _readyAgain(
         run,
         UpdateException(UpdateErrorKind.installFailed, '$error'),
@@ -267,6 +296,14 @@ class UpdateController extends ValueNotifier<UpdateState> {
       return;
     }
     _run++;
+    if (status != 'aborted') {
+      telemetry.track(AnalyticsEvent.updateInstallFailed);
+      telemetry.capture(
+        UpdateErrorKind.installFailed,
+        StackTrace.current,
+        Operation.updateInstall,
+      );
+    }
     value = status == 'aborted'
         ? const UpdateState(UpdatePhase.ready)
         : UpdateState(

@@ -2276,6 +2276,23 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "target": MessageLookupByLibrary.simpleMessage("Destino"),
     "tcpConcurrent": MessageLookupByLibrary.simpleMessage("TCP concurrente"),
+    "telemetryDecline": MessageLookupByLibrary.simpleMessage("Rechazar"),
+    "telemetryErrors": MessageLookupByLibrary.simpleMessage(
+      "Informes de errores",
+    ),
+    "telemetryErrorsDesc": MessageLookupByLibrary.simpleMessage(
+      "Nos ayuda a detectar y corregir errores. Los informes pueden incluir datos técnicos del sistema, la versión y el fallo.",
+    ),
+    "telemetryPrivacy": MessageLookupByLibrary.simpleMessage("Privacidad"),
+    "telemetryStats": MessageLookupByLibrary.simpleMessage(
+      "Estadísticas de uso",
+    ),
+    "telemetryStatsDesc": MessageLookupByLibrary.simpleMessage(
+      "Nos ayuda a mejorar KAGO al conocer las funciones más usadas. No recopilamos el historial de navegación, consultas DNS ni el contenido del tráfico.",
+    ),
+    "telemetryTitle": MessageLookupByLibrary.simpleMessage(
+      "Análisis y diagnóstico",
+    ),
     "testInterval": MessageLookupByLibrary.simpleMessage("Intervalo de prueba"),
     "testUrl": MessageLookupByLibrary.simpleMessage("URL de prueba"),
     "testWhenUsed": MessageLookupByLibrary.simpleMessage("Probar al usarse"),

@@ -19,6 +19,12 @@ class KagoDevicesView extends ConsumerStatefulWidget {
 }
 
 class _KagoDevicesViewState extends ConsumerState<KagoDevicesView> {
+  @override
+  void initState() {
+    super.initState();
+    telemetry.track(AnalyticsEvent.devicesOpen);
+  }
+
   bool _removing = false;
   CabinetError? _failure;
 

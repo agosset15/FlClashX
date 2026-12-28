@@ -1,4 +1,11 @@
 {
+  "telemetryPrivacy": "Privacy",
+  "telemetryTitle": "Analytics and diagnostics",
+  "telemetryStats": "Usage statistics",
+  "telemetryStatsDesc": "Helps us understand which KAGO features are used most and improve the app. We do not collect browsing history, DNS queries or traffic content.",
+  "telemetryErrors": "Error reports",
+  "telemetryErrorsDesc": "Helps us find and fix bugs. Reports may include technical information about the system, app version and failure.",
+  "telemetryDecline": "Decline",
   "kagoVpnHelp": "Can’t open Telegram?",
   "kagoVpnHint": "Connect to a free VPN for Telegram to sign in to your KAGO account.",
   "kagoVpnConnect": "Connect for free",

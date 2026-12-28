@@ -11,7 +11,14 @@ import 'package:path/path.dart';
 const _database = 'database.sqlite';
 const _databaseSidecars = ['-wal', '-journal'];
 const _preferences = 'shared_preferences.json';
-const _skipped = {'config.yaml', 'logs', '.DS_Store', _preferences};
+const _skipped = {
+  'telemetry-consent.json',
+  'telemetry-consent.json.tmp',
+  'config.yaml',
+  'logs',
+  '.DS_Store',
+  _preferences,
+};
 const _staging = '.stable-import';
 const _pendingMarker = '.stable-import-pending';
 const _doneMarker = '.stable-import-done';

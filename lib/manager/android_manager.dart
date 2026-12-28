@@ -9,8 +9,10 @@ import 'package:fl_clash/plugins/app.dart';
 import 'package:fl_clash/plugins/service.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/providers/vpn_started.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:fl_clash/services/telemetry/telemetry_service.dart';
+import 'package:fl_clash/services/telemetry/vpn_attempt.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// A consent refused without asking is undone only in the system VPN settings,
 /// where another app's always-on VPN is turned off.
@@ -19,6 +21,8 @@ Future<void> explainVpnRefusal(
   Future<void> Function()? openVpnSettings,
 }) async {
   final appLocalizations = currentAppLocalizations;
+  VpnAttempt.active?.fail(Failure.permissionDenied);
+  telemetry.track(AnalyticsEvent.vpnPermissionDenied);
   switch (refusal) {
     case VpnRefusal.cancelled:
       dialogs.showNotifier(

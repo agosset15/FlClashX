@@ -2106,6 +2106,19 @@ class MessageLookup extends MessageLookupByLibrary {
     "tapToAuthorize": MessageLookupByLibrary.simpleMessage("Tap to authorize"),
     "target": MessageLookupByLibrary.simpleMessage("Target"),
     "tcpConcurrent": MessageLookupByLibrary.simpleMessage("TCP concurrent"),
+    "telemetryDecline": MessageLookupByLibrary.simpleMessage("Decline"),
+    "telemetryErrors": MessageLookupByLibrary.simpleMessage("Error reports"),
+    "telemetryErrorsDesc": MessageLookupByLibrary.simpleMessage(
+      "Helps us find and fix bugs. Reports may include technical information about the system, app version and failure.",
+    ),
+    "telemetryPrivacy": MessageLookupByLibrary.simpleMessage("Privacy"),
+    "telemetryStats": MessageLookupByLibrary.simpleMessage("Usage statistics"),
+    "telemetryStatsDesc": MessageLookupByLibrary.simpleMessage(
+      "Helps us understand which KAGO features are used most and improve the app. We do not collect browsing history, DNS queries or traffic content.",
+    ),
+    "telemetryTitle": MessageLookupByLibrary.simpleMessage(
+      "Analytics and diagnostics",
+    ),
     "testInterval": MessageLookupByLibrary.simpleMessage("Test interval"),
     "testUrl": MessageLookupByLibrary.simpleMessage("Test URL"),
     "testWhenUsed": MessageLookupByLibrary.simpleMessage("Test when used"),

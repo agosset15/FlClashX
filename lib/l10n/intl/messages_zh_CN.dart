@@ -1625,6 +1625,17 @@ class MessageLookup extends MessageLookupByLibrary {
     "tapToAuthorize": MessageLookupByLibrary.simpleMessage("点击授权"),
     "target": MessageLookupByLibrary.simpleMessage("目标"),
     "tcpConcurrent": MessageLookupByLibrary.simpleMessage("TCP并发"),
+    "telemetryDecline": MessageLookupByLibrary.simpleMessage("拒绝"),
+    "telemetryErrors": MessageLookupByLibrary.simpleMessage("错误报告"),
+    "telemetryErrorsDesc": MessageLookupByLibrary.simpleMessage(
+      "帮助我们发现和修复错误。报告可能包含有关系统、应用版本及故障的技术信息。",
+    ),
+    "telemetryPrivacy": MessageLookupByLibrary.simpleMessage("隐私"),
+    "telemetryStats": MessageLookupByLibrary.simpleMessage("使用统计"),
+    "telemetryStatsDesc": MessageLookupByLibrary.simpleMessage(
+      "帮助我们了解常用功能并改进 KAGO。我们不收集浏览历史、DNS 查询或流量内容。",
+    ),
+    "telemetryTitle": MessageLookupByLibrary.simpleMessage("分析与诊断"),
     "testInterval": MessageLookupByLibrary.simpleMessage("测试间隔"),
     "testUrl": MessageLookupByLibrary.simpleMessage("测速链接"),
     "testWhenUsed": MessageLookupByLibrary.simpleMessage("使用时测试"),

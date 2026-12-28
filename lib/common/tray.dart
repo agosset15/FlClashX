@@ -3,14 +3,16 @@ import 'dart:async';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/providers.dart';
+import 'package:fl_clash/services/telemetry/telemetry_service.dart';
+import 'package:fl_clash/services/telemetry/vpn_attempt.dart';
 import 'package:flutter/foundation.dart' show VoidCallback, visibleForTesting;
 import 'package:tray/tray.dart';
 
 import 'app_localizations.dart';
-import 'l10n_labels.dart';
 import 'app_ports.dart';
 import 'constant.dart';
 import 'keyboard.dart';
+import 'l10n_labels.dart';
 import 'provider_reader.dart';
 import 'system.dart';
 import 'window.dart';
@@ -164,7 +166,8 @@ class AppTray implements TrayPort {
             : appLocalizations.start,
         checked: false,
         detail: shortcut(HotAction.start),
-        onSelected: commonAction.toggleRunning,
+        onSelected: () =>
+            VpnAttempt.from(Trigger.tray, commonAction.toggleRunning),
       ),
       if (isMacOS)
         TrayMenuCheckbox(

@@ -8,6 +8,7 @@ import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/plugins/tile.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/providers/vpn_started.dart';
+import 'package:fl_clash/services/telemetry/telemetry_service.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/views/dashboard/dashboard.dart';
 import 'package:fl_clash/views/dashboard/style.dart';
@@ -64,11 +65,22 @@ class KagoAccountView extends ConsumerStatefulWidget {
 
 class _KagoAccountViewState extends ConsumerState<KagoAccountView> {
   bool _returning = false;
+  bool _active = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final visible = PageActivityScope.isActiveOf(context);
+    if (visible && !_active) telemetry.track(AnalyticsEvent.accountOpen);
+    _active = visible;
+  }
+
   late final AppLifecycleListener _lifecycle;
 
   @override
   void initState() {
     super.initState();
+
     _lifecycle = AppLifecycleListener(
       onResume: () {
         if (_returning && ref.read(kagoProvider).signedIn) {
@@ -100,6 +112,9 @@ class _KagoAccountViewState extends ConsumerState<KagoAccountView> {
   }
 
   void _openCabinet(String url) {
+    if (url == '$cabinetUrl/purchase') {
+      telemetry.track(AnalyticsEvent.purchaseClick);
+    }
     _returning = true;
     unawaited(_open(context, url));
   }
@@ -221,7 +236,10 @@ class _KagoAccountViewState extends ConsumerState<KagoAccountView> {
                               plan: plan,
                               showConnectTip:
                                   canShowTips && plan == firstUsable,
-                              renew: () => _openCabinet(plan.renewalUrl),
+                              renew: () {
+                                telemetry.track(AnalyticsEvent.renewClick);
+                                _openCabinet(plan.renewalUrl);
+                              },
                             ),
                             if (canShowTips &&
                                 plan.active &&
@@ -261,8 +279,10 @@ class _KagoAccountViewState extends ConsumerState<KagoAccountView> {
                             child: Text(l.kagoTrial),
                           ),
                           TextButton(
-                            onPressed: () =>
-                                _open(context, '$cabinetUrl/purchase'),
+                            onPressed: () {
+                              telemetry.track(AnalyticsEvent.purchaseClick);
+                              unawaited(_open(context, '$cabinetUrl/purchase'));
+                            },
                             child: Text(l.kagoPlans),
                           ),
                         ],

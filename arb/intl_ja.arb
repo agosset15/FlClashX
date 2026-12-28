@@ -1,4 +1,11 @@
 {
+  "telemetryPrivacy": "プライバシー",
+  "telemetryTitle": "分析と診断",
+  "telemetryStats": "利用統計",
+  "telemetryStatsDesc": "よく使われる機能を把握し、KAGO の改善に役立てます。閲覧履歴、DNS クエリ、通信内容は収集しません。",
+  "telemetryErrors": "エラー報告",
+  "telemetryErrorsDesc": "不具合の発見と修正に役立てます。システム、アプリのバージョン、障害に関する技術情報が含まれる場合があります。",
+  "telemetryDecline": "拒否",
   "kagoVpnHelp": "Telegram を開けませんか？",
   "kagoVpnHint": "Telegram 用の無料 VPN に接続して、KAGO アカウントにログインできます。",
   "kagoVpnConnect": "無料で接続",
